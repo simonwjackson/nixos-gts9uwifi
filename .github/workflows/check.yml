@@ -1,0 +1,26 @@
+# Every push and pull request: the evaluation of everything, and the tests that need
+# neither a kernel nor a virtual machine (docs/contributing.md, "Checks"). GitHub's
+# runners cannot build an aarch64 kernel in a sensible time.
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@v16
+      - name: Allow the tests their own mount namespace
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Fetch the inputs through git (.github/prefetch-inputs.sh)
+        run: .github/prefetch-inputs.sh
+      - name: Evaluate everything
+        run: nix flake check --no-build --show-trace
+      - name: Run the light checks
+        run: |
+          for check in scripts bundle installer-build tools ssh-login example-evaluates hook installer; do
+            echo ".#checks.x86_64-linux.$check"
+          done | xargs nix build --no-link --print-build-logs

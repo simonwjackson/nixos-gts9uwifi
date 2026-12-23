@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130" width="200" height="130" role="img" aria-label="nixos-gts9uwifi">
+  <title>nixos-gts9uwifi</title>
+  <rect x="4" y="4" width="192" height="122" rx="14" fill="#16161a" stroke="#3a3a42" stroke-width="3"/>
+  <rect x="12" y="12" width="176" height="106" rx="7" fill="#0b0b0e"/>
+  <g fill="none" stroke="#7ebae4" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 32 H91 L120 98"/>
+    <path d="M101 65 L78 98"/>
+  </g>
+</svg>

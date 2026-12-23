@@ -1,0 +1,66 @@
+# Contributing
+
+- **Hardware support belongs upstream.** A driver or a fix for this tablet helps more
+  people in [agcarbajo's port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra),
+  and a kernel fix in [linux-perpetua](https://github.com/denialwm/linux-perpetua) or
+  Linux. Then move the pin here ([tracking](tracking.md)).
+- **What NixOS needs belongs here**: the module, the packages, the installer, the
+  switch hook, the tools and the docs.
+- **No personal setup.** Add an option for a choice that an owner makes, and nothing
+  for one person's desktop, users or network.
+- **Never commit firmware or keys**, and no logs or backups of a tablet. `.gitignore`
+  has their names, but look at `git status` yourself.
+- Keep a file under 800 lines, and say where each ported file comes from.
+
+## The name tabs9u
+
+The flake, its option and its tools are called gts9uwifi, which is Samsung's name for
+the hardware. On the tablet everything is called `tabs9u`: the filesystem label
+`TABS9U_ROOT`, `/var/lib/tabs9u`, the saved sets `tabs9u-boot-TIME`, the link
+`tabs9u-images` in a system, and the services. An installed tablet, its saved sets and
+the boot images depend on those names, so do not change one.
+
+## Checks
+
+```sh
+nix flake check --no-build          # evaluates everything
+nix build .#checks.x86_64-linux.NAME
+nix fmt
+```
+
+`nix flake check` without `--no-build` builds both kernels.
+
+| Check | What | Needs |
+| --- | --- | --- |
+| `installer` | the installer and `restore.sh` on a tablet of plain files, with the shells and commands that TWRP has: 103 cases, with write errors, damage and signals at each step | minutes |
+| `hook` | the switch hook in the same way: 24 cases | minutes |
+| `installer-build` | mistakes that must not give a ZIP | |
+| `bundle` | `check-bundle.py` refuses 16 kinds of damaged boot images | |
+| `scripts` | rules for the scripts that write to partitions | |
+| `tools` | the tools for the computer, with an `adb` whose tablet is made of files: 69 cases | |
+| `ssh-login` | the installer sees each system that nobody can log in to: 12 cases | |
+| `example-evaluates` | the example with both kernels, down to the ZIP | |
+| `usb-gadget` | the USB network, DHCP, the firewall and the serial login, with a virtual cable | KVM |
+| `twrp-memory` | `test-zip` passes a good ZIP and refuses two bad ones | KVM |
+| `boot-images`, `boot-images-perpetua` | sizes and hashes of the finished images | a kernel |
+| `kernel-needs`, `kernel-needs-perpetua` | the kernel has the modules and the firewall matches that the example asks for | a kernel |
+| `firmware-names` | the list of firmware files has every name in the device tree | a kernel |
+
+GitHub runs the evaluation and the checks above `usb-gadget`. It cannot build a
+kernel in a sensible time.
+
+A change to a script that writes to partitions needs a case in `tests/installer.sh`,
+`tests/hook.sh` or `tests/tools.sh` that fails without it.
+
+## A ZIP of the example
+
+The example has no SSH key, so its ZIP does not build. With your own key:
+
+```sh
+nix build --impure -o example.zip --expr '
+  let flake = builtins.getFlake (toString ./.); in
+  (flake.nixosConfigurations.example.extendModules { modules = [ {
+    users.users.root.openssh.authorizedKeys.keyFiles = [ (/. + builtins.getEnv "HOME" + "/.ssh/id_ed25519.pub") ];
+  } ]; }).config.system.build.gts9uwifi.installer'
+nix run .#test-zip -- example.zip
+```

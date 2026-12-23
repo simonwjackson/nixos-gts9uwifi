@@ -1,0 +1,97 @@
+<p align="center">
+  <img src=".github/logo.svg" alt="" width="110">
+</p>
+
+<h1 align="center">nixos-gts9uwifi</h1>
+
+<p align="center">NixOS on the Samsung Galaxy Tab S9 Ultra Wi-Fi.</p>
+
+<p align="center">
+  <a href="https://github.com/simonwjackson/nixos-gts9uwifi/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/simonwjackson/nixos-gts9uwifi/check.yml?branch=main&label=check" alt="check"></a>
+  <img src="https://img.shields.io/badge/NixOS-unstable-5277c3?logo=nixos&logoColor=white" alt="NixOS unstable">
+  <img src="https://img.shields.io/badge/device-SM--X910-d7262d" alt="device SM-X910">
+  <img src="https://img.shields.io/badge/SoC-SM8550-444" alt="SoC SM8550">
+  <img src="https://img.shields.io/badge/kernel-7.2.9%20or%20linux--perpetua-444" alt="kernel 7.2.9 or linux-perpetua">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-444" alt="MIT"></a>
+</p>
+
+---
+
+A NixOS module, two kernels, a boot chain and a TWRP installer for the SM-X910
+(gts9uwifi). The hardware support comes from
+[agcarbajo's Ubuntu port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra).
+The Android boot partitions stay where they are, and Samsung's partition table
+does not change.
+
+> [!CAUTION]
+> **Nobody has started this on a tablet yet.** The boot images and a complete
+> system run in a virtual tablet, which has none of Samsung's hardware.
+
+> [!WARNING]
+> - The installation erases all data of Android.
+> - Unlocking the bootloader trips Samsung Knox for ever. Samsung Pay, Secure
+>   Folder and some banking apps will never work again on that tablet, also after
+>   you go back to Android.
+> - A tablet with bootloader revision 6 or higher can never be unlocked. One
+>   Samsung update can bring you there, so refuse every update until you are done.
+>
+> Read [docs/install.md](docs/install.md) before you change anything.
+
+## Use
+
+```nix
+inputs.nixos-gts9uwifi.url = "github:simonwjackson/nixos-gts9uwifi";
+```
+
+```nix
+imports = [ nixos-gts9uwifi.nixosModules.default ];
+hardware.gts9uwifi.enable = true;
+users.users.root.openssh.authorizedKeys.keys = [ "ssh-ed25519 ..." ];
+```
+
+Start from [examples/configuration.nix](examples/configuration.nix). The installer
+does not build for a system that nobody can log in to over SSH.
+
+## Hardware
+
+| State | Hardware |
+| --- | --- |
+| ✅ Works on NixOS | Nothing is confirmed yet |
+| 🧪 Works with the port on Ubuntu, not tried here | Display at 120 Hz, touch, S Pen, buttons, keyboard cover EF-DX920 |
+| 🧪 | Adreno 740 GPU, internal storage, microSD |
+| 🧪 | Wi-Fi, Bluetooth, four speakers, microphones |
+| 🧪 | Battery, fast charging, USB devices, USB-C DisplayPort |
+| ❌ Not supported | Suspend: the storage can come back read-only, so it is off |
+| ❌ | Cameras, fingerprint reader, motion and light sensors, NPU, virtual machines |
+| ❌ | S Pen gestures over Bluetooth, a dual boot with Android, the 5G model SM-X916 |
+
+The second state is about the port's own kernel, Linux 7.2.9, which this flake
+builds with a few more options. The other kernel, linux-perpetua, has not run on
+this tablet with any system ([perpetua](docs/perpetua.md)).
+
+## Docs
+
+| | |
+| --- | --- |
+| [install](docs/install.md) | Check the tablet, unlock it, back it up, build, install, update |
+| [recovery](docs/recovery.md) | A black screen, a start that fails, the way back |
+| [boot-chain](docs/boot-chain.md) | Samsung's bootloader, the four partitions, the switch hook |
+| [firmware](docs/firmware.md) | Where the tablet's firmware comes from and where it goes |
+| [perpetua](docs/perpetua.md) | The second kernel |
+| [scope](docs/scope.md) | What the module sets, all options, what it leaves to you |
+| [tracking](docs/tracking.md) | The pinned sources and how they move |
+| [contributing](docs/contributing.md) | What goes here, what goes upstream, the tests |
+
+## Notes
+
+- You build on x86_64, with an aarch64 builder for the small parts of the system.
+  A kernel takes 30 to 50 minutes on 12 threads. There is no binary cache.
+- Samsung's firmware is never in this repository, in a build or in the installer.
+- The work that makes this possible is agcarbajo's
+  [Ubuntu port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra) and the
+  [postmarketOS port](https://github.com/agcarbajo/postmarketos-galaxy-tab-s9-ultra)
+  before it, Denial's [linux-perpetua](https://github.com/denialwm/linux-perpetua),
+  and rainbowdashh's
+  [TWRP for this tablet](https://github.com/rainbowdashh/android_device_samsung_gts9u).
+- Our files are MIT. The kernel patches are GPL-2.0 and the device tree is BSD-3
+  ([LICENSES](LICENSES/README.md)).
