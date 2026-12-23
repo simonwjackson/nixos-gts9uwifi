@@ -1,5 +1,6 @@
 # pkgs/ssh-login.nix must find each system that nobody can log in to. The cases
-# are the example system with one change, evaluated by NixOS itself.
+# are the example system with one change, evaluated by NixOS itself. And the
+# installer of the example, which has no key, must say so.
 { pkgs, example }:
 let
   inherit (pkgs) lib;
@@ -98,5 +99,8 @@ in
 if problems != [ ] then
   throw "ssh-login:\n  ${lib.concatStringsSep "\n  " problems}"
 else
-  pkgs.runCommand "check-ssh-login" { }
-    "echo ${toString (lib.length (lib.attrNames cases))} cases > $out"
+  pkgs.runCommand "check-ssh-login" { } ''
+    grep -F ${lib.escapeShellArg nobody} \
+      ${pkgs.testers.testBuildFailure example.config.system.build.gts9uwifi.installer}/testBuildFailure.log
+    echo ${toString (lib.length (lib.attrNames cases))} cases > $out
+  ''

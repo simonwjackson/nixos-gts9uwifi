@@ -64,3 +64,40 @@ nix build --impure -o example.zip --expr '
   } ]; }).config.system.build.gts9uwifi.installer'
 nix run .#test-zip -- example.zip
 ```
+
+## The virtual tablet
+
+`tests/vm` starts the finished boot images in QEMU, on a disk with 4096-byte sectors,
+Samsung's partition names and the tablet's path in sysfs. So `/init`, the root, NixOS,
+the USB gadget and the switch hook run as on the tablet. There is no Samsung
+bootloader, panel, Wi-Fi, Bluetooth or DSP, and `tabs9u-adsp` fails there because of
+that. An aarch64 computer runs it best. It has no KVM for these kernels, so a start
+takes about two minutes, and udev can need ten more to see every device.
+
+You need `qemu`, `dtc`, `python3`, `zstd` and `e2fsprogs`, and these files:
+
+| File | From |
+| --- | --- |
+| `ROOT.img` | `system.build.gts9uwifi.rootImage`, or the ZIP through `twrp-install.sh` |
+| `IMAGES` | `nix build .#boot-images` |
+| `dummy_hcd.ko` | `nix build .#dummy-hcd`, or for Perpetua the kernel's own module |
+| `cdc-acm.ko.zst`, `System.map` | the kernel of the images |
+
+```sh
+python3 tests/vm/prepare.py disk IMAGES vm --gib 32 --root ROOT.img --key ssh_host_ed25519_key
+python3 tests/vm/prepare.py boot IMAGES vm \
+  --module dummy_hcd.ko --module cdc-acm.ko.zst --system-map System.map
+cd vm && SMP=4 MEM=4G ../tests/vm/run.sh rdinit=/vm-init
+ssh -p 2291 root@127.0.0.1
+```
+
+`prepare.py boot vm/ufs.img vm` takes the images from the disk instead, for a start
+after a switch. The hook asks for the model of the tablet, which QEMU does not have.
+Give it one with a bind mount over `/sys/firmware/devicetree/base/compatible`.
+
+`tests/vm/twrp-install.sh` runs the installer ZIP with the programs of TWRP on such a
+disk. `python3 tests/twrp-memory.py --unpack TWRP-gts9u-V2.img twrp` unpacks them.
+
+On 2026-12-23 the ZIP of the example went through all of it: the installer under a
+memory limit of 2 GiB, the first start on 7.2.9 with SSH and the USB network, a switch
+to linux-perpetua, back, and to it again, and a start on that.

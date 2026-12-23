@@ -1,6 +1,7 @@
 """Read a finished installer ZIP with TWRP's own unzip under 1 GiB of memory.
 
 Usage: twrp-memory.py TWRP-gts9u-V2.img INSTALLER.zip
+       twrp-memory.py --unpack TWRP-gts9u-V2.img DIRECTORY    for vm/twrp-install.sh
 
 TWRP's unzip holds a whole member in memory before it writes it. With one root
 member of 15 GB the kernel killed it, once after the erase. Each run first
@@ -82,6 +83,8 @@ def control(unzip, directory):
 
 
 def main():
+    if sys.argv[1] == "--unpack":
+        return unpack_ramdisk(*sys.argv[2:])
     image, archive = sys.argv[1], os.path.realpath(sys.argv[2])
     with tempfile.TemporaryDirectory(prefix="tabs9u-twrp-", dir=os.environ.get("TMPDIR", "/var/tmp")) as directory:
         # In its own process, for the same reason as Unzip.read.

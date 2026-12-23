@@ -224,4 +224,4 @@ boot partitions only when the kernel changed ([boot-chain](boot-chain.md#what-a-
 | The panel, USB, Wi-Fi, Bluetooth and sound on NixOS | The drivers are the port's. The services that start them ran only in the virtual tablet or not at all |
 | A tablet with 16 GB of memory, or one that is split | Not tried |
 | Going back to an older kernel on the tablet | The hook changed the kernel in both directions in the virtual tablet |
-| The complete start in the virtual tablet | Passed for a larger system with these scripts and images, and for the example system ([contributing](contributing.md#the-virtual-tablet)) |
+| The complete start in the virtual tablet | Passed for the example system with both kernels ([contributing](contributing.md#the-virtual-tablet)) |
