@@ -124,7 +124,10 @@
         ssh-login = import ./tests/ssh-login.nix { inherit pkgs example; };
         example-evaluates = import ./tests/evaluates.nix {
           inherit pkgs;
-          systems = { inherit example onPerpetua; };
+          systems = {
+            inherit example onPerpetua;
+            optionsOff = onPerpetua.extendModules { modules = [ ./tests/options-off.nix ]; };
+          };
         };
 
         # Virtual machines, so they need KVM.

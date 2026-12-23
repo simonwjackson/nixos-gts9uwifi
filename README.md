@@ -20,7 +20,7 @@
 A NixOS module, two kernels, a boot chain and a TWRP installer for the SM-X910
 (gts9uwifi). The hardware support comes from
 [agcarbajo's Ubuntu port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra).
-The Android boot partitions stay where they are, and Samsung's partition table
+NixOS replaces Android in the partitions that Samsung made, and the partition table
 does not change.
 
 > [!CAUTION]

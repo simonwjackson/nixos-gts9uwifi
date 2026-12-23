@@ -1,4 +1,5 @@
-# The example system evaluates with both kernels, down to the installer ZIP.
+# The example system evaluates with both kernels, and with the options the other way,
+# down to the installer ZIP.
 # Building this check builds nothing but a text file.
 { pkgs, systems }:
 let
