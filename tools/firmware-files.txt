@@ -1,0 +1,21 @@
+# Every firmware file that the kernel asks for on this tablet: NAME | WHO ASKS.
+# "device tree" names come from its firmware-name properties, which
+# tests/firmware-names.py compares. The drivers build the other names in code.
+# An .mdt file needs the segments that it lists too.
+ath12k/WCN7850/hw2.0/amss.bin | Wi-Fi, ath12k
+ath12k/WCN7850/hw2.0/board-2.bin | Wi-Fi, ath12k
+ath12k/WCN7850/hw2.0/board.bin | Wi-Fi, ath12k, when board-2 has no match
+ath12k/WCN7850/hw2.0/m3.bin | Wi-Fi, ath12k
+ath12k/WCN7850/hw2.0/regdb.bin | Wi-Fi, ath12k
+cs35l45-dsp1-spk-prot-calib.bin | speaker amplifiers, cs35l45
+cs35l45-dsp1-spk-prot.bin | speaker amplifiers, cs35l45
+cs35l45-dsp1-spk-prot.wmfw | speaker amplifiers, cs35l45
+keyboard_stm/stm32_gts9family.bin | keyboard cover, samsung_stm32_pogo
+qca/hmtbtfw20.tlv | Bluetooth, btqca
+qca/hmtnv20.b21 | Bluetooth, device tree
+qcom/a740_sqe.fw | GPU, msm
+qcom/a740_zap.mdt | GPU, device tree
+qcom/gmu_gen70200.bin | GPU, msm
+qcom/sm8550/Samsung-Galaxy-Tab-S9-Ultra-tplg.bin | sound card, device tree
+qcom/sm8550/adsp.mdt | audio DSP, device tree
+qcom/sm8550/adsp_dtb.mdt | audio DSP, device tree
