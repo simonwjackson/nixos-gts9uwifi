@@ -66,7 +66,7 @@ Wi-Fi.
    offers. Samsung can hide the switch for up to seven days. Disconnect Wi-Fi again.
 2. Enter Download Mode as above, but on the first page hold Volume Up **long** and
    confirm. The tablet erases itself.
-3. Set Android up without Wi-Fi again, and look that *OEM unlocking* is on and grey.
+3. Set Android up without Wi-Fi again. *OEM unlocking* must be on and grey now.
 
 The port's author describes this in
 [issue 3](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/issues/3), and
@@ -92,6 +92,8 @@ If it starts, begin this step again.
    the slot AP.
 4. Hold Power and Volume Down until the screen is black, then at once Power and
    Volume Up, with the cable in. TWRP starts. Keep the system read-only when it asks.
+
+A `vbmeta` with verification off makes Android erase its data at its next start.
 
 ## 5. Back up
 
@@ -123,15 +125,16 @@ brings those back. Keep a second copy on another computer.
 ```
 
 Put your public SSH key into the configuration. Then build the installer ZIP and
-read it with TWRP's own `unzip` under the memory that the tablet has:
+test it:
 
 ```sh
 nix build .#nixosConfigurations.tablet.config.system.build.gts9uwifi.installer -o installer.zip
 nix run github:simonwjackson/nixos-gts9uwifi#test-zip -- installer.zip
 ```
 
-The last line of the test must start with `PASS`. The test runs in your own session
-with systemd.
+The last line of the test must start with `PASS`. TWRP's `unzip` holds a whole member
+of a ZIP in memory, so the test reads the ZIP with that program under a limit of
+1 GiB. It needs a computer with systemd.
 
 This ZIP erases `userdata`, which is Android's data. A tablet that somebody has split
 for the port has a partition `linuxroot` too. For that one build
@@ -140,14 +143,18 @@ still replaces the four boot partitions.
 
 ## 7. Send the files
 
-Copy the ZIP itself, not the link to it, to the top of the microSD card. Then make the
-directory `firmware/` ([firmware](firmware.md)) and put the card into the tablet. In
-TWRP choose *Mount* and tick *Micro SD card*.
+`installer.zip` is a link into the Nix store. Copy the file behind it to the top of
+the microSD card, and get the firmware ([firmware](firmware.md)):
 
 ```sh
-cp -L installer.zip /run/media/you/CARD/gts9uwifi.zip
 cp -L installer.zip gts9uwifi.zip
+cp gts9uwifi.zip /run/media/you/CARD/
 nix run github:simonwjackson/nixos-gts9uwifi#stage-firmware -- ubuntu-26.04-sm-x910-v2.1.0.zip
+```
+
+Put the card into the tablet. In TWRP choose *Mount* and tick *Micro SD card*. Then:
+
+```sh
 nix run github:simonwjackson/nixos-gts9uwifi#push-to-twrp -- gts9uwifi.zip firmware
 ```
 
@@ -177,6 +184,8 @@ error it says `STOPPED while ...` and two facts:
 | `... was not erased.` | The old system is still there. Correct the reason and install again |
 | `... is already erased` | Stay in TWRP, correct the reason and install the same ZIP again |
 
+A restart is safe only when the target was not erased and the boot set is not mixed.
+
 Keep the directory `tabs9u-boot-TIME` on the card. It has the boot partitions from
 before the installation.
 
@@ -196,7 +205,7 @@ the system:
 ```sh
 systemctl --failed
 systemctl status tabs9u-panel tabs9u-grow tabs9u-adsp
-nmcli device wifi connect "NAME" --ask
+nmcli --ask device wifi connect "NAME"
 ```
 
 `tabs9u-grow` enlarges the root to the whole partition, which takes some minutes.
