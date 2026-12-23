@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+[ "${FAULT:-}" = busy ] && exit 1
+for path in "$@"; do
+  if [ -L "$path" ]; then rm "$path" && mkdir "$path"; fi # what the fake mount made
+  awk -v p="$path" '$2 != p' "$TABLET/proc/mounts" > "$TABLET/new" && mv "$TABLET/new" "$TABLET/proc/mounts"
+  awk -v p="$path" '$5 != p' "$TABLET/proc/self/mountinfo" > "$TABLET/new" && mv "$TABLET/new" "$TABLET/proc/self/mountinfo"
+done

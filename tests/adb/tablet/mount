@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# mount -t ext4 -o OPTIONS NODE DIR
+echo "$*" >> "$TABLET/mount.log"
+options=$4 node=$5 dir=$6
+[ "${FAULT:-}" = no-mount ] && { echo "mount: bad superblock" >&2; exit 1; }
+id=$(cat "$TABLET/sys/class/block/${node##*/}/dev")
+if [ "$options" = ro ] && awk -v id="$id" '$3 == id { f = 1 } END { exit !f }' "$TABLET/proc/self/mountinfo"; then
+  echo "mount: already mounted read-write, would change RO state" >&2 # as Linux does
+  exit 32
+fi
+[ "${FAULT:-}" != becomes-rw ] || options=rw
+rmdir "$dir" && ln -s "$TABLET/nixos" "$dir" && echo "$node $dir ext4 $options,relatime 0 0" >> "$TABLET/proc/mounts"

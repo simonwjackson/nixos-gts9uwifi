@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+[ -e "$2" ] && stat -c %s "$2"

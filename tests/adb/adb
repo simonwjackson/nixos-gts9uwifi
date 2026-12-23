@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# adb with a tablet made of files below $TABLET. $FAULT makes it fail in one way.
+# With $ANDROID_PROPS (a file) the tablet runs Android, else TWRP.
+set -u
+faulty() { [ "${FAULT:-}" = "$1" ]; }
+if [ -n "${ANDROID_PROPS:-}" ]; then
+  [ "$1" = shell ] || exit 2
+  shift
+  case "$*" in
+    'cat /proc/meminfo') echo 'MemTotal: 11534336 kB' ;;
+    'getprop '*) grep -q "^$2=" "$ANDROID_PROPS" || exit 1; sed -n "s/^$2=//p" "$ANDROID_PROPS" | sed 's/$/\r/' ;;
+    *) exit 2 ;;
+  esac
+  exit 0
+fi
+echo "$*" >> "$TABLET/adb.log"
+case "$1" in
+  get-state)
+    faulty absent && { echo "error: no devices/emulators found" >&2; exit 1; }
+    faulty android && { echo device; exit 0; }
+    echo recovery ;;
+  push)
+    faulty push-fails && exit 1
+    target=$TABLET$3
+    if [ -d "$target" ]; then target=$target/$(basename "$2"); fi # as adb does
+    cp -r "$2" "$target" || exit 1
+    if faulty damaged && [ -d "$target" ]; then printf X >> "$(find "$target" -type f | sort | tail -n 1)"; fi
+    if faulty lost && [ -d "$target" ]; then rm "$(find "$target" -type f | sort | head -n 1)"; fi
+    if faulty wrong-key && [ -f "$target" ]; then echo x >> "$target"; fi
+    echo "1 file pushed" ;;
+  shell|exec-out)
+    kind=$1
+    shift
+    command=$*
+    for path in /tmp /external_sd /proc/ /sys/ /dev/block/ /data /sdcard; do
+      command=${command//$path/@@TABLET@@$path}
+    done
+    command=${command//@@TABLET@@/$TABLET}
+    # The script of a boot set. installer.sh and hook.sh test the script itself.
+    if [[ $command == bash\ */restore.sh ]]; then
+      set_directory=${command#bash }
+      dirname "$set_directory" > "$TABLET/restored"
+      if faulty mixed; then exit 1; fi
+      exit 0
+    fi
+    # Inside quotes the text of the tablet has its own paths, as in /proc/mounts.
+    if [ "$kind" = exec-out ]; then
+      PATH=$(dirname "$0")/tablet:$PATH bash -c "$command" | if faulty damaged; then cat; echo x; elif faulty changed; then tr a b; else cat; fi
+      exit "${PIPESTATUS[0]}"
+    fi
+    PATH=$(dirname "$0")/tablet:$PATH bash -c "$command" | sed 's/$/\r/'
+    exit "${PIPESTATUS[0]}" ;;
+  *) echo "adb of the tests: $*" >&2; exit 2 ;;
+esac

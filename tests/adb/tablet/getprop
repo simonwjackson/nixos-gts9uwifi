@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+case "$1" in
+  ro.twrp.version) [ "${FAULT:-}" = other-recovery ] || echo 3.7.1_12-0 ;;
+  ro.boot.em.model) if [ "${FAULT:-}" = other-model ]; then echo SM-X810; else echo SM-X910; fi ;;
+esac

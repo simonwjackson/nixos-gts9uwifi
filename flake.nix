@@ -39,21 +39,128 @@
   };
 
   outputs =
-    { nixpkgs, ... }@inputs:
+    { self, nixpkgs, ... }@inputs:
     let
+      inherit (nixpkgs) lib;
       sources = import ./pkgs/sources.nix inputs;
-      # The tablet's side: kernels and boot images (./pkgs/default.nix).
+      # Everything builds and runs on x86_64-linux, except the programs of the
+      # tablet's own system (aarch64-linux).
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
       tablet = import ./pkgs {
         pkgs = nixpkgs.legacyPackages.aarch64-linux;
         inherit sources;
       };
+      tools = import ./tools { inherit pkgs; };
+      # The recovery that installs NixOS, for the tests: its programs read the ZIP.
+      twrpImage = pkgs.fetchurl {
+        url = "https://github.com/rainbowdashh/android_device_samsung_gts9u/releases/download/V2/TWRP-gts9u-V2.img";
+        hash = "sha256-xx8jCoVC1SWkYTG88Dam3Hlp8ijav2HksjgCSbKqq0A=";
+      };
+      testZip = pkgs.writeShellApplication {
+        name = "gts9uwifi-test-zip";
+        runtimeInputs = with pkgs; [
+          cpio
+          python3
+          qemu-user
+        ];
+        text = ''exec python3 ${./tests/twrp-memory.py} ${twrpImage} "$@"'';
+      };
+      tests = import ./tests { inherit pkgs sources; };
+      example = self.nixosConfigurations.example;
+      checkImages =
+        name: images:
+        pkgs.runCommand "check-boot-images-${name}" { } ''
+          say() { echo "$*" >&2; }
+          . ${./device/boot-set.sh}
+          check_set ${images}
+          touch "$out"
+        '';
+      onPerpetua = example.extendModules {
+        modules = [ { hardware.gts9uwifi.kernel.source = "perpetua"; } ];
+      };
     in
     {
+      nixosModules.default = import ./modules sources;
+      nixosModules.gts9uwifi = self.nixosModules.default;
+
       packages.x86_64-linux = {
         kernel = tablet.port.kernel;
         kernel-perpetua = tablet.perpetua.kernel;
         boot-images = tablet.port.images;
         boot-images-perpetua = tablet.perpetua.images;
+        boot-sets = tablet.port.bootSets;
+        boot-sets-perpetua = tablet.perpetua.bootSets;
+        # For tests/vm.
+        dummy-hcd = import ./tests/vm/dummy-hcd.nix {
+          inherit lib;
+          inherit (tablet.port) kernel;
+        };
+        # Reads a finished installer ZIP as TWRP does (docs/install.md).
+        test-zip = testZip;
+      }
+      // tools;
+
+      # The module and nothing personal, not even an SSH key. So its installer ZIP
+      # does not build (docs/contributing.md says how to build one of it).
+      nixosConfigurations.example = lib.nixosSystem {
+        modules = [
+          self.nixosModules.default
+          ./examples/configuration.nix
+        ];
       };
+
+      # Three kinds (docs/contributing.md). .github/workflows/check.yml builds the
+      # first one.
+      checks.x86_64-linux = {
+        # Minutes, no kernel.
+        inherit (tests)
+          installer
+          installer-build
+          hook
+          bundle
+          scripts
+          tools
+          ;
+        ssh-login = import ./tests/ssh-login.nix { inherit pkgs example; };
+        example-evaluates = import ./tests/evaluates.nix {
+          inherit pkgs;
+          systems = { inherit example onPerpetua; };
+        };
+
+        # Virtual machines, so they need KVM.
+        usb-gadget = import ./tests/usb-gadget.nix { inherit pkgs; };
+        twrp-memory = import ./tests/twrp-memory.nix {
+          inherit pkgs testZip;
+          inherit (tests) zips;
+        };
+
+        # A finished kernel, which takes half an hour or more each.
+        boot-images = checkImages "port" tablet.port.images;
+        boot-images-perpetua = checkImages "perpetua" tablet.perpetua.images;
+        kernel-needs = import ./tests/kernel-needs.nix {
+          inherit pkgs;
+          name = "port";
+          system = example.config;
+        };
+        kernel-needs-perpetua = import ./tests/kernel-needs.nix {
+          inherit pkgs;
+          name = "perpetua";
+          system = onPerpetua.config;
+        };
+        firmware-names =
+          pkgs.runCommand "check-firmware-names"
+            {
+              nativeBuildInputs = [
+                pkgs.dtc
+                pkgs.python3
+              ];
+            }
+            ''
+              dtc -q -I dtb -O dts ${tablet.port.kernel}/dtbs/qcom/sm8550-samsung-gts9uwifi.dtb > dts
+              python3 ${./tests/firmware-names.py} ${./tools/firmware-files.txt} dts > $out
+            '';
+      };
+
+      formatter.x86_64-linux = pkgs.nixfmt;
     };
 }
