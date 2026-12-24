@@ -42,6 +42,16 @@ in
     # Also without sound: this driver would start the DSP during the panel cycle.
     (lib.mkIf (cfg.enable && onPerpetua) { boot.blacklistedKernelModules = [ "qcom_q6v5_pas" ]; })
     (lib.mkIf (cfg.enable && cfg.audio.enable) {
+      # The DSP needs the bus votes of the bootloader: the device tree gives it no
+      # interconnect path of its own. With these three bound, sync_state drops the
+      # LPASS path to memory to 0, and the start of the DSP resets the whole tablet
+      # (measured on an SM-X910, 2026-12-23). The Ubuntu port does not have them.
+      # Cost: the buses stay at full bandwidth, and no video decoder clock.
+      boot.blacklistedKernelModules = [
+        "qcrypto"
+        "icc_bwmon"
+        "videocc_sm8550"
+      ];
       # A timer, so that no boot target waits for it.
       systemd.timers.tabs9u-adsp = {
         wantedBy = [ "timers.target" ];
