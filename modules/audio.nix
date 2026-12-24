@@ -45,8 +45,13 @@ in
       # The DSP needs the bus votes of the bootloader: the device tree gives it no
       # interconnect path of its own. With these three bound, sync_state drops the
       # LPASS path to memory to 0, and the start of the DSP resets the whole tablet
-      # (measured on an SM-X910, 2026-12-23). The Ubuntu port does not have them.
+      # (measured on an SM-X910 with 7.2.9, 2026-12-23). The Ubuntu port does not
+      # have them. Perpetua has no qcrypto; ../docs/perpetua.md has the details.
       # Cost: the buses stay at full bandwidth, and no video decoder clock.
+      #
+      # Without sound the votes may go. Then nothing starts the DSP: on 7.2.9 the
+      # driver tries once, before the root is mounted, and finds no firmware, and
+      # on Perpetua it does not load. Do not start it by hand in such a system.
       boot.blacklistedKernelModules = [
         "qcrypto"
         "icc_bwmon"

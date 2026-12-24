@@ -24,8 +24,9 @@ NixOS replaces Android in the partitions that Samsung made, and the partition ta
 does not change.
 
 > [!CAUTION]
-> **Nobody has started this on a tablet yet.** The boot images and a complete
-> system run in a virtual tablet, which has none of Samsung's hardware.
+> **One tablet runs this so far.** Both kernels run on one SM-X910 since 2026-12-23,
+> in the author's own configuration. A system made from this repository alone has only
+> run in a virtual tablet, which has none of Samsung's hardware.
 
 > [!WARNING]
 > - The installation erases all data of Android.
@@ -54,20 +55,22 @@ does not build for a system that nobody can log in to over SSH.
 
 ## Hardware
 
+This is one tablet with 12 GB of memory.
+
 | State | Hardware |
 | --- | --- |
-| ✅ Works on NixOS | Nothing is confirmed yet |
-| 🧪 Works with the port on Ubuntu, not tried here | Display at 120 Hz, touch, S Pen, buttons, keyboard cover EF-DX920 |
-| 🧪 | Adreno 740 GPU, internal storage, microSD |
-| 🧪 | Wi-Fi, Bluetooth, four speakers, microphones |
-| 🧪 | Battery, fast charging, USB devices, USB-C DisplayPort |
+| ✅ Works, with both kernels | Internal storage (reads 1.6 to 1.7 GB/s), Adreno 740 GPU (OpenGL 4.6), Wi-Fi, speakers, microphones |
+| ✅ Works, looked at with 7.2.9 only | Charging over USB |
+| 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920 |
+| 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired |
+| 🧪 Works with the port on Ubuntu, not tried here | Buttons, microSD, fast charging, USB devices, USB-C DisplayPort |
+| ❔ Not tested | A cold start of linux-perpetua. It started from a running system |
 | ❌ Not supported | Suspend: the storage can come back read-only, so it is off |
 | ❌ | Cameras, fingerprint reader, motion and light sensors, NPU, virtual machines |
 | ❌ | S Pen gestures over Bluetooth, a dual boot with Android, the 5G model SM-X916 |
 
-The second state is about the port's own kernel, Linux 7.2.9, which this flake
-builds with a few more options. The other kernel, linux-perpetua, has not run on
-this tablet with any system ([perpetua](docs/perpetua.md)).
+The state 🧪 is about the port's own kernel, Linux 7.2.9, which this flake builds with
+a few more options. The other kernel is linux-perpetua ([perpetua](docs/perpetua.md)).
 
 ## Docs
 

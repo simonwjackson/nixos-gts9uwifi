@@ -10,9 +10,11 @@ The tablet has two kernels, and `hardware.gts9uwifi.kernel.source` selects one:
 [linux-perpetua](https://github.com/denialwm/linux-perpetua) is Denial's phone
 kernel. It has no entry for this tablet, so this flake adds one.
 
-> [!CAUTION]
-> linux-perpetua has not started on this tablet with any system. Install the port's
-> kernel first, and change to this one when everything else works.
+> [!NOTE]
+> linux-perpetua runs on one SM-X910 since 2026-12-23. It started at the first try, from
+> a running 7.2.9 system. A **cold start is not tested**, and the panel needs special
+> care there ([recovery](recovery.md#the-screen)). Install the port's kernel first, and
+> change to this one when everything else works.
 
 ## How it boots
 
@@ -72,8 +74,8 @@ hardware.gts9uwifi.installer.previousSystem =
 
 ## When it does not start
 
-`nix build github:simonwjackson/nixos-gts9uwifi#boot-sets-perpetua` has four sets with
-the same kernel. [recovery](recovery.md#write-a-boot-set-from-the-computer) says how
+`nix build github:simonwjackson/nixos-gts9uwifi#boot-sets-perpetua` has five sets with
+the same modules. [recovery](recovery.md#write-a-boot-set-from-the-computer) says how
 to write one. Read the log in TWRP first.
 
 | What you see | Set | What it changes |
@@ -81,6 +83,42 @@ to write one. Read the log in TWRP first.
 | Nothing, or a reset, and no Linux text in the log | `perpetua-abl-tree` | The kernel keeps the bootloader's tree |
 | Linux text that ends early | `perpetua-loud` | The kernel names each driver as it starts |
 | The start stops, or the root turns read-only, at `tabs9u-panel` | `perpetua-no-cycle` | No suspend cycle. The screen can stay black, so use SSH |
+| Storage errors at another time | `perpetua-slow-ufs` | The UFS crypto engine keeps its slow clock. When the fault stays, that clock is not the cause |
+
+`perpetua-slow-ufs` is the only one with another `boot` partition: the same kernel with
+`sm8550-samsung-gts9uwifi-slow-ufs.dts` in it. `perpetua-abl-tree` has the slow clock
+too, because the proven tree does not have it either.
+
+## The clock of the UFS crypto engine
+
+The engine is in the path of every transfer, encrypted or not. Its clock starts at
+19.2 MHz, and then the storage reads at most about 300 MB/s. The tree here gives it 100
+or 201.5 MHz, as the port's overlay does for 7.2.9. Both kernels read 1.6 to 1.7 GB/s
+with it on the tablet.
+
+The UFS driver sets the clock with its own ones. The driver of the engine (`qcom,ice`)
+takes the same clock, but only turns it on and off, so the two do not work against each
+other.
+
+## The audio DSP and the bus votes
+
+This is about both kernels. On 7.2.9 the start of the audio DSP reset the whole tablet,
+until `modules/audio.nix` kept three drivers out.
+
+The device tree gives the DSP no bus path of its own, so it lives on the votes that the
+buses have since the boot. Linux drops these (`sync_state`) as soon as every user of
+every bus has a driver. Then the way from the DSP to the memory is at 0, and its first
+access resets the tablet. Linux counts all bus providers together and drops nothing
+before the last one is complete, so one user without a driver holds them all:
+
+| User without a driver | Holds with 7.2.9 | Holds with linux-perpetua |
+| --- | --- | --- |
+| `icc_bwmon` | two buses | two buses |
+| `qcrypto` | two buses | nothing: the device is off in the tree |
+| `videocc_sm8550` | power domains and the main clock controller | the same |
+
+The cost: the buses stay at full bandwidth, and the video decoder has no clock. Do not
+load these drivers by hand on a running tablet with sound.
 
 ## The port's patches
 
@@ -114,17 +152,16 @@ Perpetua's code around it differs.
 | cpufreq-recompute-software-boost-limit | left out | Matters only after CPU boost is turned off again |
 | arm64-report-soc-marketing-name | left out | Text in /proc/cpuinfo |
 | ignore-console-null | left out | The port does not apply it. The handoff drops `console=null` |
-| fastrpc-publish-after-session-init, fastrpc-publish-first-session | left out | Sensors; NixOS has no sensor service for them yet |
-| fastrpc-prepared-cdsp-module, …-7.2.8 | left out | NPU |
+| fastrpc-publish-after-session-init | left out | Sensors; NixOS has no sensor service for them yet |
+| fastrpc-publish-first-session, fastrpc-prepared-cdsp-module, …-7.2.8 | left out | NPU |
 | gunyah-* (7 files) | left out | Virtual machines |
 | hi847-add-devicetree-power, hi847-libcamera-compliance | left out | Cameras |
 | support-goodix-samsung-fod, synthesize-goodix-fod-press, cleanup-goodix-fod-on-suspend, retain-goodix-fod-contact-until-release | left out | Fingerprint |
 | upgrade-partial-goodix-samsung-events | left out | The port's other form of 16-byte-events |
 | qcomtee-* (7 files) | left out | Fingerprint |
 
-The port's overlays (3.36 GHz CPU, 719 MHz GPU, DisplayPort sound) are nodes of
-the built-in tree. The overlay for the UFS crypto clock is left out: without it
-UFS reads at most about 300 MB/s, and the UFS node stays the proven one.
+The port's overlays (3.36 GHz CPU, 719 MHz GPU, DisplayPort sound, the UFS crypto
+clock) are nodes of the built-in tree.
 
 ## Drivers
 
@@ -143,8 +180,9 @@ One driver per device. Perpetua's driver was the first choice.
 
 ## What ran in the virtual tablet
 
-The boot images and a complete system started in QEMU ([contributing](contributing.md#the-virtual-tablet)).
-QEMU has no SM8550, so this says nothing about the tablet's hardware.
+The boot images and a complete system started in QEMU ([contributing](contributing.md#the-virtual-tablet)),
+with the kernel from before the UFS clock. QEMU has no SM8550, so this says nothing
+about the tablet's hardware.
 
 - `/init` finds the root and NixOS starts on 7.3.7, with SSH, NetworkManager and the
   firewall. The kernel log has no warning.

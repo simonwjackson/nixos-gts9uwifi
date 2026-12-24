@@ -1,9 +1,11 @@
 # Install
 
 > [!CAUTION]
-> Nobody has done this on a tablet yet. The steps in TWRP, the installer and the
-> complete start ran in a virtual tablet, which has no Samsung bootloader, no panel
-> and no Samsung hardware. See [Not proven](#not-proven).
+> One person has done this, on one SM-X910 with 12 GB of memory, on 2026-12-23: back
+> to One UI 7, the unlock, TWRP, the installer and the first start. The system was the
+> author's own, with the kernels and the installer scripts of this repository. A system
+> made from this repository alone has only run in the virtual tablet. See
+> [Not proven](#not-proven).
 
 Read the whole page first. These three facts cannot be undone:
 
@@ -56,17 +58,48 @@ text of Download Mode, `RP SWREV: B5` is revision 5.
 Install Samsung firmware with One UI 7 and **the same bootloader revision** with
 Odin. For revision 5 in the United States that is `X910XXS5CYG1`. Use the files BL,
 AP and CSC. (`HOME_CSC` keeps your data, which does not work across this step.) Leave
-*Re-Partition* off. This erases the tablet. Then do step 1 again, still without
-Wi-Fi.
+*Re-Partition* off. This erases the tablet.
+
+On Linux `odin4` does the same. On one tablet it took less than five minutes. Start it
+with the tablet in Download Mode, and do not touch the cable until it ends:
+
+```sh
+odin4 -b BL_X910XXS5CYG1*.tar.md5 -a AP_X910XXS5CYG1*.tar.md5 -s CSC_OXM*.tar.md5
+```
+
+Then do step 1 again, still without Wi-Fi.
 
 ## 3. Unlock the bootloader
 
-1. Turn on *OEM unlocking* in the developer options. When it is not there, connect to
-   Wi-Fi and sign in to a Samsung account, and refuse every update that Android
-   offers. Samsung can hide the switch for up to seven days. Disconnect Wi-Fi again.
+1. Turn on *OEM unlocking* in the developer options. When it is not there,
+   [let the tablet ask Samsung](#when-oem-unlocking-is-not-there) first.
 2. Enter Download Mode as above, but on the first page hold Volume Up **long** and
    confirm. The tablet erases itself.
-3. Set Android up without Wi-Fi again. *OEM unlocking* must be on and grey now.
+3. Set Android up without Wi-Fi again, with *USB debugging* on. *OEM unlocking* must be
+   on and grey now.
+4. The erase also put the state of Knox Guard back to `Prenormal`, and then the tablet
+   takes no other recovery. So let it ask Samsung once more, as below, before step 4.
+
+### When OEM unlocking is not there
+
+Samsung hides the switch while the state of Knox Guard is `Prenormal`. The state
+changes only when the tablet has been online. That is the dangerous moment: **one
+update to revision 6 locks this tablet for ever.** So turn both update programs off
+before you connect it:
+
+```sh
+adb shell pm disable-user --user 0 com.wssyncmldm
+adb shell pm disable-user --user 0 com.sec.android.soagent
+adb shell pm list packages -d     # must list both. If not, stay offline
+adb shell getprop knox.kg.state   # Prenormal
+```
+
+Connect to Wi-Fi, repeat the last command until it says `Checking`, and disconnect
+Wi-Fi again. Refuse every update that Android offers.
+
+This is what **one tablet** did: the state changed 20 to 27 seconds after it came
+online, without a Samsung account. Other people had to sign in to a Samsung account, or
+to wait for up to seven days.
 
 The port's author describes this in
 [issue 3](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/issues/3), and
@@ -75,25 +108,43 @@ revisions.
 
 ## 4. TWRP and vbmeta
 
-Android must not start between these steps, because it puts Samsung's recovery back.
-If it starts, begin this step again.
+Android must not start before TWRP has, because it puts Samsung's recovery back. So
+both files go in one run, and you catch the restart after it. If Android starts, begin
+this step again.
 
-1. Make a file for Odin from the `vbmeta.img` in the port's ZIP:
+1. Put `recovery.img` from the TWRP download and `vbmeta.img` from the port's ZIP into
+   one file:
 
    ```sh
+   tar -xf TWRP-gts9u-V2.tar recovery.img
    unzip ubuntu-26.04-sm-x910-v2.1.0.zip vbmeta.img
-   tar --format=ustar -cf vbmeta.tar vbmeta.img
+   tar --format=ustar -cf twrp-vbmeta.tar recovery.img vbmeta.img
    ```
 
-2. In Download Mode write `TWRP-gts9u-V2.tar` in Odin's slot AP, with *Auto Reboot*
-   off.
-3. Hold Power and Volume Down until the screen is black. At once hold both volume
-   keys, with the cable in, and you are in Download Mode again. Write `vbmeta.tar` in
-   the slot AP.
-4. Hold Power and Volume Down until the screen is black, then at once Power and
-   Volume Up, with the cable in. TWRP starts. Keep the system read-only when it asks.
+2. Enter Download Mode with a short Volume Up, and write the file:
+
+   | Program | Do |
+   | --- | --- |
+   | `odin4` on Linux | Put one finger on Power and one on Volume Up. Then run `odin4 -a twrp-vbmeta.tar`. `odin4` 1.2.1 restarts the tablet when it ends, **also without `--reboot`** |
+   | Odin on Windows | Choose the file in the slot AP and turn *Auto Reboot* off. When it ends, hold Power and Volume Down until the screen is black |
+
+3. When the screen is black, hold Power and Volume Up at once, with the cable in. Hold
+   them through the notice about the bootloader until TWRP starts. Keep the system
+   read-only when it asks.
+
+The way with `odin4` worked on a real tablet. Two runs of it, one for each file, did
+not: Android started in between and TWRP was gone. Nobody has tried the way with
+Windows here.
 
 A `vbmeta` with verification off makes Android erase its data at its next start.
+
+Two things about this TWRP look like faults and are none:
+
+- It turns its screen off after a short time, also while it works. A short press of
+  Power wakes it.
+- It reports the model SM-X710 on every tablet of this family. The tools and the
+  installer here read the model from the bootloader (`ro.boot.em.model`), and that is
+  SM-X910.
 
 ## 5. Back up
 
@@ -224,13 +275,41 @@ nixos-rebuild boot --flake .#tablet --target-host root@tablet
 and restart when it is done. The tablet has no boot menu. A switch writes the four
 boot partitions only when the kernel changed ([boot-chain](boot-chain.md#what-a-switch-writes)).
 
+### When the switch says that it does not know the model
+
+Before it writes, the switch checks that this is an SM-X910. The running system cannot
+ask the bootloader for that, so the installer leaves the answer in
+`/var/lib/tabs9u/model`. An installer from before 2026-12-24 did not, and then every
+switch to another kernel stops with *the bootloader does not report the model*.
+
+Add the file from TWRP, which can ask. Restart into TWRP, connect the cable, run
+`adb shell` on the computer, and type there:
+
+```sh
+getprop ro.boot.em.model        # must say SM-X910. If not, stop here
+umount /sdcard; umount /data    # an error here is no problem
+mkdir -p /tmp/root
+mount -t ext4 /dev/block/by-name/userdata /tmp/root    # linuxroot on a split tablet
+mkdir -p /tmp/root/var/lib/tabs9u
+getprop ro.boot.em.model > /tmp/root/var/lib/tabs9u/model
+cat /tmp/root/var/lib/tabs9u/model
+umount /tmp/root
+```
+
+Then start NixOS, update this flake and switch again. Do not write the file on a tablet
+whose model you have not checked in this way: the check is there because boot images
+for the SM-X910 can stop another model.
+
 ## Not proven
 
 | What | State |
 | --- | --- |
-| Every step on this page with a real tablet | Not done |
-| That the bootloader starts these images | They have the same format, device tree and packer as the port's, which start |
-| The panel, USB, Wi-Fi, Bluetooth and sound on NixOS | The drivers are the port's. The services that start them ran only in the virtual tablet or not at all |
+| An installation made from this repository alone, on a tablet | Not done. The tablet has the author's system, with the same kernels, boot images and installer scripts |
+| That these steps work on a second tablet | Not known. What Knox Guard and the unlock do can differ |
+| Odin on Windows | Not tried |
+| Display, touch, pen and keyboard cover | The drivers find them. Nobody has written down yet that they work |
+| Bluetooth | The controller is there. No device was paired |
+| A cold start of linux-perpetua | Not tested. It started from the running 7.2.9 system |
 | A tablet with 16 GB of memory, or one that is split | Not tried |
-| Going back to an older kernel on the tablet | The hook changed the kernel in both directions in the virtual tablet |
+| A switch to another kernel with the file `/var/lib/tabs9u/model` | Passed in the tests with a tablet of plain files, not on the tablet |
 | The complete start in the virtual tablet | Passed for the example system with both kernels ([contributing](contributing.md#the-virtual-tablet)) |

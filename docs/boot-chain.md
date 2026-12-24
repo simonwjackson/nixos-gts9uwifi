@@ -69,8 +69,8 @@ filesystem the new size is only in the journal, and the first mount replays it.
 
 `nixos-rebuild switch` and `boot` run [device/switch-hook.sh](../device/switch-hook.sh):
 
-1. It checks the model, `vbmeta`, the sizes of the partitions, that nothing uses
-   them, and the hashes of the new images.
+1. It checks [the model](#which-model-is-this), `vbmeta`, the sizes of the partitions,
+   that nothing uses them, and the hashes of the new images.
 2. It compares the four partitions with the new images. When they are the same it
    writes nothing. Most switches end here, because the images only change with the
    kernel.
@@ -84,3 +84,23 @@ prints the command that puts the system profile back. Run that command before yo
 restart. [recovery](recovery.md#the-hook-stopped) explains the messages.
 
 The installer in TWRP uses the same code ([device/boot-set.sh](../device/boot-set.sh)).
+
+## Which model is this
+
+Only the bootloader knows. It writes the model into the bootconfig, and TWRP shows it
+as `ro.boot.em.model`. Linux should show it in `/proc/bootconfig`, but on a real tablet
+that file is empty, with both kernels:
+
+```
+Failed to parse bootconfig: Value is redefined at 191.
+```
+
+One key is there twice: `vendor_boot` has the first 128 bytes, and the second one is in
+what the bootloader adds behind them. Linux then drops the whole bootconfig. The model
+is not on the kernel command line either.
+
+So the installer, which runs in TWRP and refuses every other model, writes the model
+into `/var/lib/tabs9u/model` on the new root. The switch hook and `restore.sh` take the
+bootconfig, then the command line, then that file. When the bootloader does report a
+model, it wins. The device tree never counts: it is ours, and it says `gts9uwifi` on
+every tablet that starts it.

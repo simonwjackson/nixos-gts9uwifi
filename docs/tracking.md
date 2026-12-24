@@ -16,15 +16,15 @@ because a new kernel needs a test on a tablet.
 
 ## The outputs that were tested
 
-These four outputs started in the virtual tablet. The flake gives the same
+These four outputs run on a real SM-X910 since 2026-12-23. The flake gives the same
 derivations as the repository in which they were developed:
 
-| Package | Output |
-| --- | --- |
-| `kernel` | `/nix/store/8vhi682h9ydqvh6pbvzdjv6l9yxdjry9-linux-gts9uwifi-7.2.9` |
-| `kernel-perpetua` | `/nix/store/dwfmfkk7iggnh50rp7dcns74a25cxh7y-linux-perpetua-gts9uwifi-7.3.7` |
-| `boot-images` | `/nix/store/lqxx1bh6p1qy3mnxwmd6fndqpvrnlkig-tabs9u-android-v4` |
-| `boot-images-perpetua` | `/nix/store/xcsr7gzwj7q7lq0crzm35j6h1xf4l3b1-tabs9u-android-v4` |
+| Package | Output | Virtual tablet |
+| --- | --- | --- |
+| `kernel` | `/nix/store/8vhi682h9ydqvh6pbvzdjv6l9yxdjry9-linux-gts9uwifi-7.2.9` | passed |
+| `kernel-perpetua` | `/nix/store/rgqw231mfdd68pvk4q0c5nj708r83icm-linux-perpetua-gts9uwifi-7.3.7` | not run. The build before it, without the UFS clock, passed |
+| `boot-images` | `/nix/store/lqxx1bh6p1qy3mnxwmd6fndqpvrnlkig-tabs9u-android-v4` | passed |
+| `boot-images-perpetua` | `/nix/store/bs0xyqah6y88hxsfvidpy91f0rky771j-tabs9u-android-v4` | not run, as above |
 
 A second build of the same derivation does not give the same bytes. The kernel makes
 a new key for its module signatures each time, and the ramdisk holds the time of the
@@ -35,8 +35,8 @@ next real change of the kernel or the images:
 
 - The Perpetua kernel names a build machine in `/proc/version`
   (`KBUILD_BUILD_HOST` in `pkgs/kernel/perpetua/default.nix`).
-- Two comments in `kernel.config` and in the device tree of Perpetua name directories
-  that have other names here.
+- Three comments in `kernel.config` and in the device tree of Perpetua name files that
+  have other names here. `lib/tabs9u/board.nix` is `modules/audio.nix`.
 - The ramdisk could have fixed times. Then the boot images would be the same after
   every build from the same kernel.
 

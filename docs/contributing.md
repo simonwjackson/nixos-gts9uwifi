@@ -33,7 +33,7 @@ nix fmt
 | Check | What | Needs |
 | --- | --- | --- |
 | `installer` | the installer and `restore.sh` on a tablet of plain files, with the shells and commands that TWRP has: 103 cases, with write errors, damage and signals at each step | minutes |
-| `hook` | the switch hook in the same way: 24 cases | minutes |
+| `hook` | the switch hook in the same way, with the empty bootconfig of a real tablet: 30 cases | minutes |
 | `installer-build` | mistakes that must not give a ZIP | |
 | `bundle` | `check-bundle.py` refuses 16 kinds of damaged boot images | |
 | `scripts` | rules for the scripts that write to partitions | |

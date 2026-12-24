@@ -87,7 +87,8 @@ nix run github:simonwjackson/nixos-gts9uwifi#restore -- DIRECTORY
 
 The directory is a backup, a saved set or one of the sets below. The tablet is in
 TWRP with the card mounted, or it runs NixOS and you add `--ssh ADDRESS`. The script
-of the set checks the model, `vbmeta` and every hash, and reads back what it wrote.
+of the set checks the model, `vbmeta` and every hash, and reads back what it wrote. On
+a running system it takes the model from `/var/lib/tabs9u/model`.
 
 `nix build github:simonwjackson/nixos-gts9uwifi#boot-sets` gives sets that start the
 system on the root and answer one question each. For linux-perpetua it is
@@ -107,6 +108,11 @@ A switch that cannot write the boot partitions ends with `STOPPED.` and one of t
 | --- | --- |
 | `The boot set was not changed.` or `previous set restored` | Run the `nix-env ... --switch-generation N` command that it prints, before you restart |
 | `MIXED BOOT SET. DO NOT REBOOT.` | Run the `restore.sh` command that it prints, then the `nix-env` command |
+
+When the reason is *the bootloader does not report the model*, add the file with the
+model from TWRP ([install](install.md#when-the-switch-says-that-it-does-not-know-the-model)).
+`restore.sh` on the running system has the same check, and a set that was saved before
+the file was known refuses there. In TWRP it works.
 
 A write that did not end leaves the file `unfinished` beside the saved sets. Every
 later run says `MIXED` until a complete set is written. Do not delete the file.
