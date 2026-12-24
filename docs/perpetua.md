@@ -139,14 +139,18 @@ video decoder: that one is off in the device tree ([graphics](graphics.md#video)
 
 ## The touchscreen
 
-With the first Perpetua kernels the touchscreen sometimes missed readings for a moment
-(`geni_i2c ... timeout`). `patches/0011` should correct that. Perpetua gives the GO
-element of an I2C read an event of its own. When that event does not come, the next
-write waits for one second. The patch takes the event away, as in mainline Linux, and
-drops the element when the read ends.
+Touch works, and now and then a reading times out (`geni_i2c ... timeout`, then `failed get
+event head data: -110`). Touch stops for about a second and comes back by itself. The
+timeouts often come in pairs, and at the second one the DMA channel does not stop in time.
 
-**Not confirmed yet.** A test without a finger, 44,000 rounds of the same traffic, had no
-timeout on the kernel without the patch either. So only days of use can tell.
+`patches/0011` was meant to correct that. **It does not help:** 12 timeouts in about 16,000
+readings without it, 5 in 2,388 readings with it, on one tablet. The idea was that Perpetua
+gives the GO element of an I2C read an event of its own, and that a missing event makes the
+next write wait. So the cause is somewhere else. The patch is still in the kernel, because
+that kernel is the tested one.
+
+A test without a finger, 44,000 rounds of the same traffic, shows no timeout with either
+kernel.
 
 ## The watchdog
 
