@@ -24,8 +24,8 @@ NixOS replaces Android in the partitions that Samsung made, and the partition ta
 does not change.
 
 > [!CAUTION]
-> **One tablet runs this so far.** Both kernels run on one SM-X910 since 2026-12-23,
-> in the author's own configuration. A system made from this repository alone has only
+> **One tablet runs this so far.** Both kernels run on one SM-X910 since 2026-12-23, and
+> the cameras and sensors since 2026-12-24, in the author's own configuration. A system made from this repository alone has only
 > run in a virtual tablet, which has none of Samsung's hardware.
 
 > [!WARNING]
@@ -60,15 +60,15 @@ This is one tablet with 12 GB of memory.
 | State | Hardware |
 | --- | --- |
 | ✅ Works, with both kernels | Internal storage (reads 1.6 to 1.7 GB/s), Adreno 740 GPU (OpenGL 4.6), Wi-Fi, speakers, microphones |
+| ✅ Works, linux-perpetua only | Chromium on the GPU, through OpenGL and Vulkan, with [the Mesa of this flake](docs/graphics.md). All four [cameras](docs/cameras.md) in Chromium and through PipeWire, [accelerometer and compass](docs/sensors.md) |
 | ✅ Works, looked at with 7.2.9 only | Charging over USB |
-| 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920 |
-| 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired |
+| 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920. The light sensor answers: 0 lux in a dark room |
+| 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired. Fingerprint reader: `fprintd` lists it with software that is not here yet, and nobody has scanned a finger |
 | 🧪 Works with the port on Ubuntu, not tried here | Buttons, microSD, fast charging, USB devices, USB-C DisplayPort |
-| ⚠️ Known fault, both kernels | The GPU faults while Chromium draws through OpenGL, and the desktop can freeze. Start Chromium with `--use-angle=vulkan`: 60 s of WebGL and scrolling at 105 to 114 fps without a fault (tested with linux-perpetua) |
-| ⚠️ Known fault, linux-perpetua | The touchscreen sometimes misses readings for a moment (`geni_i2c` timeouts), then works again |
-| ❔ Not tested | A cold start of linux-perpetua. It started from a running system |
+| ⚠️ Fixed, not confirmed | linux-perpetua: the touchscreen sometimes missed readings for a moment. A fix is in, but a test without a finger could not show the fault on the old kernel either ([perpetua](docs/perpetua.md#the-touchscreen)) |
+| ❔ Not tested | A cold start of linux-perpetua after a power-off. It started from a running system and after restarts |
 | ❌ Not supported | Suspend: the storage can come back read-only, so it is off |
-| ❌ | Cameras, fingerprint reader, motion and light sensors, NPU, virtual machines |
+| ❌ | Video decoder of the chip, scans of a finger, NPU, virtual machines |
 | ❌ | S Pen gestures over Bluetooth, a dual boot with Android, the 5G model SM-X916 |
 
 The state 🧪 is about the port's own kernel, Linux 7.2.9, which this flake builds with
@@ -83,6 +83,9 @@ a few more options. The other kernel is linux-perpetua ([perpetua](docs/perpetua
 | [boot-chain](docs/boot-chain.md) | Samsung's bootloader, the four partitions, the switch hook |
 | [firmware](docs/firmware.md) | Where the tablet's firmware comes from and where it goes |
 | [perpetua](docs/perpetua.md) | The second kernel |
+| [graphics](docs/graphics.md) | Why this flake brings its own Mesa, and video |
+| [cameras](docs/cameras.md) | The four cameras, as webcams for every app |
+| [sensors](docs/sensors.md) | Motion and light |
 | [scope](docs/scope.md) | What the module sets, all options, what it leaves to you |
 | [tracking](docs/tracking.md) | The pinned sources and how they move |
 | [contributing](docs/contributing.md) | What goes here, what goes upstream, the tests |
@@ -90,12 +93,15 @@ a few more options. The other kernel is linux-perpetua ([perpetua](docs/perpetua
 ## Notes
 
 - You build on x86_64, with an aarch64 builder for the small parts of the system.
-  A kernel takes 30 to 50 minutes on 12 threads. There is no binary cache.
+  A kernel takes 30 to 50 minutes on 12 threads. There is no binary cache. Mesa takes
+  about ten minutes on the aarch64 builder, and you can
+  [leave it out](docs/graphics.md).
 - Samsung's firmware is never in this repository, in a build or in the installer.
 - The work that makes this possible is agcarbajo's
   [Ubuntu port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra) and the
   [postmarketOS port](https://github.com/agcarbajo/postmarketos-galaxy-tab-s9-ultra)
   before it, Denial's [linux-perpetua](https://github.com/denialwm/linux-perpetua),
+  [braun](https://github.com/Reixo0/phonewave) of the Phonewave project,
   and rainbowdashh's
   [TWRP for this tablet](https://github.com/rainbowdashh/android_device_samsung_gts9u).
 - Our files are MIT. The kernel patches are GPL-2.0 and the device tree is BSD-3

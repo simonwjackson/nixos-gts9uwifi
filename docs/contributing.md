@@ -35,6 +35,8 @@ nix fmt
 | `installer` | the installer and `restore.sh` on a tablet of plain files, with the shells and commands that TWRP has: 103 cases, with write errors, damage and signals at each step | minutes |
 | `hook` | the switch hook in the same way, with the empty bootconfig of a real tablet: 30 cases | minutes |
 | `installer-build` | mistakes that must not give a ZIP | |
+| `param-boot` | `param-boot.sh` changes one byte of `param`, and only between 00 and 02 | |
+| `braun` | braun's own tests, with the sensors and the calibration of this tablet | a Rust build |
 | `bundle` | `check-bundle.py` refuses 16 kinds of damaged boot images | |
 | `scripts` | rules for the scripts that write to partitions | |
 | `tools` | the tools for the computer, with an `adb` whose tablet is made of files: 69 cases | |
@@ -46,7 +48,7 @@ nix fmt
 | `kernel-needs`, `kernel-needs-perpetua` | the kernel has the modules and the firewall matches that the example asks for | a kernel |
 | `firmware-names` | the list of firmware files has every name in the device tree | a kernel |
 
-GitHub runs the evaluation and the checks above `usb-gadget`. It cannot build a
+GitHub runs the evaluation and the checks above `usb-gadget`, without `braun`. It cannot build a
 kernel in a sensible time.
 
 A change to a script that writes to partitions needs a case in `tests/installer.sh`,

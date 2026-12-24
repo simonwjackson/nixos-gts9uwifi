@@ -11,6 +11,10 @@ you can reach over the USB cable. It does not choose a desktop, users or a netwo
 | Boot | the root filesystem and its growth, no initrd, the hook that writes the four boot partitions, no emergency mode | `boot.nix` |
 | Panel | the suspend cycle that wakes it after a cold start | `panel.nix` |
 | Guard | a step that hung is left out at the next start | `guard.nix` |
+| Trial start | a start that dies early ends in TWRP ([recovery](recovery.md#a-trial-start)) | `trial.nix` |
+| Graphics | Mesa 26.3.2 for the Adreno 740 ([graphics](graphics.md)) | `graphics.nix` |
+| Sensors | motion and light, with Perpetua ([sensors](sensors.md)) | `sensors.nix` |
+| Cameras | braun and four webcams, with Perpetua ([cameras](cameras.md)) | `cameras.nix` |
 | USB cable | a network card with a fixed address and DHCP, and a serial port | `usb-gadget.nix` |
 | SSH | on, with the host key that the installer brings, and without waiting for the network | `ssh.nix` |
 | Wi-Fi | NetworkManager; with Perpetua a late start | `network.nix` |
@@ -39,6 +43,11 @@ All are under `hardware.gts9uwifi`.
 | `bluetooth.enable` | `true` | Bluetooth |
 | `audio.enable` | `true` | sound |
 | `audio.dspDelay` | `"90s"` | how long after the boot the audio DSP starts |
+| `audio.keepBusVotes` | `true` with 7.2.9, `false` with Perpetua | keep the memory buses at full bandwidth ([perpetua](perpetua.md#the-audio-dsp-and-the-bus-votes)). `false` is refused with 7.2.9 |
+| `graphics.newMesa` | `true` when nixpkgs has a Mesa before 26.3.2 | Mesa 26.3.2 of this flake |
+| `sensors.enable` | `true` with Perpetua and sound | the motion and light sensors |
+| `cameras.enable` | `true` with Perpetua | the four cameras |
+| `trialGuard.enable` | `true` | the trial guard and `tabs9u-param-boot`. It does nothing without its file |
 | `suspend.enable` | `false` | let the tablet suspend |
 | `installer.previousSystem` | `null` | a second system for the installer, as the way back |
 
@@ -61,7 +70,10 @@ boot images with more words on the kernel command line.
 | What | Why |
 | --- | --- |
 | Suspend | With the port on Ubuntu the storage is sometimes read-only after a deep sleep |
-| Cameras, fingerprint, motion and light sensors, NPU | The port has programs for them that are not packaged here |
+| Cameras and sensors with the port's kernel | The programs here were made and tried with linux-perpetua only |
+| Fingerprint reader | The drivers are in linux-perpetua, and `fprintd` lists the reader. A scan needs the tablet's secure processor, and nobody has started it on NixOS yet |
+| Video decoder | It needs firmware that Samsung signed ([graphics](graphics.md#video)) |
+| NPU | The port has programs for it that are not packaged here |
 | S Pen gestures and battery over Bluetooth | They need the port's Galaxy Companion |
 | Louder speakers | The port's volume is careful, because nobody has calibrated the speaker protection |
 | The Wi-Fi address that Samsung gave the tablet | The port reads it from `efs`. Nothing here does that yet |
