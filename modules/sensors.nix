@@ -135,7 +135,8 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         TimeoutStartSec = 240;
-        TimeoutStopSec = 5;
+        KillMode = "mixed";
+        TimeoutStopSec = 15;
       };
       script = "exec ${cfg.build.guarded} sensors ${start}";
     };

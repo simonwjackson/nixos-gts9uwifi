@@ -35,10 +35,10 @@ reason why it stopped.
 
 The panel cycle, the start of the audio DSP and, with linux-perpetua, the start of
 Wi-Fi, the cameras and the sensors can hang the tablet. Before each one the system
-writes a file
-`/var/lib/tabs9u/NAME-started` and removes it when the step comes back. If the file is
-still there at the next start, that step is left out and the rest of the system
-starts. To try it again, remove the file and restart.
+writes a file `/var/lib/tabs9u/NAME-started` and removes it when the step comes back. If
+the file is still there at the next start, that step is left out and the rest of the
+system starts. To try it again, remove the file and restart. A restart that you ask for
+in the middle of a step does not count as a hang.
 
 ## A trial start
 
@@ -53,7 +53,7 @@ reboot
 
 Early in that start the system asks Samsung's bootloader for the recovery. Five minutes
 later it takes that back, when SSH runs and the root can be written, and removes the
-file. So a crash, a reset or a restart by hand in the first five minutes ends in TWRP.
+file. If not, it asks again every five minutes. So a crash, a reset or a restart by hand in the first five minutes ends in TWRP.
 There you go back to the old system ([below](#go-back-to-an-older-system)).
 
 It does not help when the kernel dies before the first services, or when the tablet

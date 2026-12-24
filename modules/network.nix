@@ -30,7 +30,8 @@ in
           serviceConfig = {
             Type = "exec";
             RemainAfterExit = true;
-            TimeoutStopSec = 5;
+            KillMode = "mixed";
+            TimeoutStopSec = 15;
           };
           restartIfChanged = false;
           # A firmware that crashes does so in the first seconds.

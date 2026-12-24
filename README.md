@@ -60,7 +60,7 @@ This is one tablet with 12 GB of memory.
 | State | Hardware |
 | --- | --- |
 | ✅ Works, with both kernels | Internal storage (reads 1.6 to 1.7 GB/s), Adreno 740 GPU (OpenGL 4.6), Wi-Fi, speakers, microphones |
-| ✅ Works, linux-perpetua only | Chromium on the GPU, through OpenGL and Vulkan, with [the Mesa of this flake](docs/graphics.md). All four [cameras](docs/cameras.md) in Chromium and through PipeWire, [accelerometer and compass](docs/sensors.md) |
+| ✅ Works, linux-perpetua only | Chromium on the GPU, with [the Mesa of this flake](docs/graphics.md): 15 minutes of WebGL, blur and scrolling at 59 to 60 fps without a fault. Video up to 4K60 in AV1, VP9 and H.264, decoded by the processor (at most 3 of 720 frames lost; HEVC does not play). All four [cameras](docs/cameras.md) in Chromium and through PipeWire, [accelerometer and compass](docs/sensors.md) |
 | ✅ Works, looked at with 7.2.9 only | Charging over USB |
 | 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920. The light sensor answers: 0 lux in a dark room |
 | 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired. Fingerprint reader: `fprintd` lists it with software that is not here yet, and nobody has scanned a finger |

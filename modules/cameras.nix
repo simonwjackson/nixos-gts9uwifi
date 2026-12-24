@@ -74,7 +74,8 @@ in
           Type = "oneshot";
           RemainAfterExit = true;
           TimeoutStartSec = 60;
-          TimeoutStopSec = 5;
+          KillMode = "mixed";
+          TimeoutStopSec = 15;
         };
         restartIfChanged = false;
         script = ''

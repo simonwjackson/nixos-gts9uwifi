@@ -13,10 +13,13 @@ let
       lib.head (lib.splitString " " system.systemd.services.firewall.serviceConfig.ExecStart)
     )
   );
+  release = system.boot.kernelPackages.kernel.modDirVersion;
+  directories = map (package: "${package}/lib/modules/${release}") (
+    [ system.boot.kernelPackages.kernel ] ++ system.boot.extraModulePackages
+  );
 in
 pkgs.runCommand "${name}-kernel-needs" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-  python3 ${./kernel-needs.py} ${system.boot.kernelPackages.kernel}/lib/modules/${system.boot.kernelPackages.kernel.modDirVersion} \
-    ${lib.escapeShellArg (toString system.boot.extraModulePackages)} \
+  python3 ${./kernel-needs.py} ${lib.concatStringsSep ":" directories} \
     ${lib.escapeShellArg (lib.concatStringsSep " " system.boot.kernelModules)} ${toString firewall}
   touch $out
 ''
