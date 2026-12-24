@@ -64,6 +64,8 @@ This is one tablet with 12 GB of memory.
 | 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920 |
 | 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired |
 | 🧪 Works with the port on Ubuntu, not tried here | Buttons, microSD, fast charging, USB devices, USB-C DisplayPort |
+| ⚠️ Known fault, both kernels | The GPU faults and recovers while Chromium draws, sometimes many times in a row. The screen can freeze |
+| ⚠️ Known fault, linux-perpetua | The touchscreen sometimes misses readings for a moment (`geni_i2c` timeouts), then works again |
 | ❔ Not tested | A cold start of linux-perpetua. It started from a running system |
 | ❌ Not supported | Suspend: the storage can come back read-only, so it is off |
 | ❌ | Cameras, fingerprint reader, motion and light sensors, NPU, virtual machines |
