@@ -6,6 +6,7 @@ files:
 | Path | Licence | Origin |
 | --- | --- | --- |
 | `pkgs/kernel/perpetua/patches/*.patch` | GPL-2.0-only (`GPL-2.0-only.txt`) | patches to Linux. 0001 to 0005 and 0007 to 0010 are changes of [agcarbajo's port](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra), adapted to linux-perpetua. 0006, 0011 and 0012 change linux-perpetua itself. 0011 follows an idea of [Reixo0's nx809j-mainline](https://github.com/Reixo0/nx809j-mainline) (patches/0250) |
+| `pkgs/sleep-guard/sleep_guard.c` | GPL-2.0-only | a kernel module, made for this tablet |
 | `pkgs/kernel/perpetua/kernel.config`, `pkgs/kernel/perpetua/device` | GPL-2.0-only | a device entry for the tree of [linux-perpetua](https://github.com/denialwm/linux-perpetua) |
 | `pkgs/kernel/perpetua/sm8550-samsung-gts9uwifi.dts` | BSD-3-Clause (`BSD-3-Clause.txt`) | the port's device tree (`kernel/dts` at 5046f92f507d), adapted to linux-perpetua |
 

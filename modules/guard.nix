@@ -8,7 +8,8 @@
 # units again.
 #
 # A unit that uses it needs KillMode = "mixed" and TimeoutStopSec = 15, so that a planned
-# restart in the middle lets COMMAND end. The panel cycle is the exception (./panel.nix).
+# restart in the middle lets COMMAND end. The exceptions are the panel cycle (./panel.nix)
+# and the sensors after a sleep (./sensors.nix).
 {
   config,
   lib,

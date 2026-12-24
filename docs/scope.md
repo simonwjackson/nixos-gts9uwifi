@@ -21,7 +21,7 @@ you can reach over the USB cable. It does not choose a desktop, users or a netwo
 | Bluetooth | a second start with firmware, and the tablet's own address from `efs`, read-only | `bluetooth.nix` |
 | Sound | the late start of the audio DSP, the port's ALSA profile, PipeWire | `audio.nix` |
 | Firmware | `linux-firmware` stays out, so that the tablet's own files count | `firmware.nix` |
-| Suspend | off | `suspend.nix` |
+| Sleep | with Perpetua: deep sleep on request and with a closed cover ([sleep](sleep.md)). Off with 7.2.9 | `sleep.nix` |
 | Installer | the root image and the TWRP ZIP of the system | `installer.nix` |
 
 ## Options
@@ -48,7 +48,7 @@ All are under `hardware.gts9uwifi`.
 | `sensors.enable` | `true` with Perpetua and sound | the motion and light sensors |
 | `cameras.enable` | `true` with Perpetua | the four cameras |
 | `trialGuard.enable` | `true` | the trial guard and `tabs9u-param-boot`. It does nothing without its file |
-| `suspend.enable` | `false` | let the tablet suspend |
+| `sleep.enable` | `true` with Perpetua | sleep on request and with a closed cover, and the power button no longer switches the tablet off ([sleep](sleep.md)). `true` is refused with 7.2.9 |
 | `installer.previousSystem` | `null` | a second system for the installer, as the way back |
 
 Read-only: `kernel.package` and `bootImages`.
@@ -69,7 +69,7 @@ boot images with more words on the kernel command line.
 
 | What | Why |
 | --- | --- |
-| Suspend | With the port on Ubuntu the storage is sometimes read-only after a deep sleep |
+| Sleep with the port's kernel | With the port on Ubuntu the storage is sometimes read-only after a deep sleep |
 | Cameras and sensors with the port's kernel | The programs here were made and tried with linux-perpetua only |
 | Fingerprint reader | The drivers are in linux-perpetua, and `fprintd` lists the reader. A scan needs the tablet's secure processor, and nobody has started it on NixOS yet |
 | Video decoder | It needs firmware that Samsung signed ([graphics](graphics.md#video)) |

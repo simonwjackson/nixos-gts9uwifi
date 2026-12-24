@@ -108,12 +108,18 @@ in
       description = "Give the audio DSP the sensor configuration";
       requires = [ "tabs9u-sensor-files.service" ];
       after = [ "tabs9u-sensor-files.service" ];
+      startLimitIntervalSec = 60;
+      startLimitBurst = 8;
       restartIfChanged = false;
       serviceConfig = {
         Type = "exec";
         ExecStart = "${hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-adsp -d adsp -s -R ${files}";
-        # Once per boot. An attach that fails can take the DSP down.
+        # An attach that fails can take the DSP down, so there is no other try after it.
+        # Only status 4 is harmless: the device did not open, because the session from
+        # before a sleep still ends (seen once, at the fourth sleep in a row).
         Restart = "no";
+        RestartForceExitStatus = 4;
+        RestartSec = 2;
         User = "fastrpc";
         Group = "fastrpc";
         TimeoutStopSec = 5;
@@ -139,6 +145,29 @@ in
         TimeoutStopSec = 15;
       };
       script = "exec ${cfg.build.guarded} sensors ${start}";
+    };
+    # After a sleep (./sleep.nix) the daemon takes the sensors of the running DSP again, as
+    # the port does. When that fails once, the sensors stay away until the next restart of
+    # the tablet, because each try can take the DSP and the sound down.
+    systemd.services.tabs9u-sensors-wake = lib.mkIf cfg.sleep.enable {
+      description = "Start the motion and light sensors after a sleep";
+      path = [ libssc ];
+      restartIfChanged = false;
+      # Not KillMode = "mixed": the next sleep may stop it at once, and that is no hang.
+      serviceConfig = {
+        Type = "oneshot";
+        TimeoutStartSec = 240;
+        TimeoutStopSec = 10;
+      };
+      script = ''
+        # guarded runs a step once per boot, and this is one per sleep.
+        rm -f /run/tabs9u-sensors-wake
+        code=0
+        ${cfg.build.guarded} sensors-wake ${start} || code=$?
+        # 143: the next sleep stopped it.
+        [ "$code" = 0 ] || [ "$code" = 143 ] || touch /run/tabs9u-sensors-lost
+        exit "$code"
+      '';
     };
     systemd.services.iio-sensor-proxy = {
       # udev asks for it as soon as the DSP runs, which is too early.

@@ -146,6 +146,7 @@
 
         # Virtual machines, so they need KVM.
         usb-gadget = import ./tests/usb-gadget.nix { inherit pkgs; };
+        sleep = import ./tests/sleep.nix { inherit pkgs; };
         twrp-memory = import ./tests/twrp-memory.nix {
           inherit pkgs testZip;
           inherit (tests) zips;

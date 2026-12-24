@@ -11,7 +11,7 @@
     cameras.enable = false;
     trialGuard.enable = false;
     graphics.newMesa = false;
-    suspend.enable = true;
+    sleep.enable = false;
   };
   fileSystems."/" = {
     device = "/dev/disk/by-label/other";

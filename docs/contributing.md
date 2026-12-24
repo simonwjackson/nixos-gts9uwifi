@@ -43,6 +43,7 @@ nix fmt
 | `ssh-login` | the installer sees each system that nobody can log in to: 12 cases | |
 | `example-evaluates` | the example with both kernels, down to the ZIP | |
 | `usb-gadget` | the USB network, DHCP, the firewall and the serial login, with a virtual cable | KVM |
+| `sleep` | a sleep, one that is refused, and one that hangs: the restart, and sleep is off after it | KVM |
 | `twrp-memory` | `test-zip` passes a good ZIP and refuses two bad ones | KVM |
 | `boot-images`, `boot-images-perpetua` | sizes and hashes of the finished images | a kernel |
 | `kernel-needs`, `kernel-needs-perpetua` | the kernel has the modules and the firewall matches that the example asks for | a kernel |

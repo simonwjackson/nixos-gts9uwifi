@@ -61,13 +61,13 @@ This is one tablet with 12 GB of memory.
 | --- | --- |
 | ✅ Works, with both kernels | Internal storage (reads 1.6 to 1.7 GB/s), Adreno 740 GPU (OpenGL 4.6), Wi-Fi, speakers, microphones |
 | ✅ Works, linux-perpetua only | Chromium on the GPU, with [the Mesa of this flake](docs/graphics.md): 15 minutes of WebGL, blur and scrolling at 59 to 60 fps without a fault. Video up to 4K60 in AV1, VP9 and H.264, decoded by the processor (at most 3 of 720 frames lost; HEVC does not play). All four [cameras](docs/cameras.md) in Chromium and through PipeWire, [accelerometer and compass](docs/sensors.md) |
+| ✅ Works, linux-perpetua only | [Suspend](docs/sleep.md): deep sleep on request. 20 of 20 in a row, each 60 seconds and ended by an alarm of the clock. A closed cover asks for it too. **Not tested:** the cover, the power button as the way to wake it, hours of sleep, and how much battery a sleep takes. With 7.2.9 it is off, because the storage can come back read-only |
 | ✅ Works, looked at with 7.2.9 only | Charging over USB |
 | 👀 Detected, waiting for a confirmation by hand | Display, touch, S Pen, keyboard cover EF-DX920. The light sensor answers: 0 lux in a dark room |
 | 👀 Detected, not used yet | Bluetooth: the controller is there, no device was paired. Fingerprint reader: `fprintd` lists it with software that is not here yet, and nobody has scanned a finger |
 | 🧪 Works with the port on Ubuntu, not tried here | Buttons, microSD, fast charging, USB devices, USB-C DisplayPort |
 | ⚠️ Fixed, not confirmed | linux-perpetua: the touchscreen sometimes missed readings for a moment. A fix is in, but a test without a finger could not show the fault on the old kernel either ([perpetua](docs/perpetua.md#the-touchscreen)) |
 | ❔ Not tested | A cold start of linux-perpetua after a power-off. It started from a running system and after restarts |
-| ❌ Not supported | Suspend: the storage can come back read-only, so it is off |
 | ❌ | Video decoder of the chip, scans of a finger, NPU, virtual machines |
 | ❌ | S Pen gestures over Bluetooth, a dual boot with Android, the 5G model SM-X916 |
 
@@ -86,6 +86,7 @@ a few more options. The other kernel is linux-perpetua ([perpetua](docs/perpetua
 | [graphics](docs/graphics.md) | Why this flake brings its own Mesa, and video |
 | [cameras](docs/cameras.md) | The four cameras, as webcams for every app |
 | [sensors](docs/sensors.md) | Motion and light |
+| [sleep](docs/sleep.md) | Suspend, what wakes the tablet, and what to do after a hang |
 | [scope](docs/scope.md) | What the module sets, all options, what it leaves to you |
 | [tracking](docs/tracking.md) | The pinned sources and how they move |
 | [contributing](docs/contributing.md) | What goes here, what goes upstream, the tests |

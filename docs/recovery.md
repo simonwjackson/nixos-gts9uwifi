@@ -40,6 +40,9 @@ the file is still there at the next start, that step is left out and the rest of
 system starts. To try it again, remove the file and restart. A restart that you ask for
 in the middle of a step does not count as a hang.
 
+A sleep that hangs works in a similar way: the tablet restarts, and sleep is off after it
+until you [turn it on again](sleep.md#after-a-hang).
+
 ## A trial start
 
 A new kernel or system can start and then hang. Then somebody must hold the keys. The

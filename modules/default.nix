@@ -33,7 +33,7 @@ in
     (import ./graphics.nix sources)
     (import ./sensors.nix sources)
     (import ./cameras.nix sources)
-    ./suspend.nix
+    ./sleep.nix
     ./installer.nix
   ];
 
