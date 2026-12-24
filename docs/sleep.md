@@ -22,9 +22,8 @@ One SM-X910 with linux-perpetua, on 2026-12-24, in the author's own configuratio
 
 - 20 of 20 deep sleeps in a row came back. Each took 60 seconds and ended with an alarm of
   the clock.
-- `systemctl suspend` with the units below: Wi-Fi was back after 21 to 23 seconds and the
-  sensors after 25 to 27. The sound, the audio DSP and the storage worked. In one of the
-  first five sleeps a program of the sensors failed to start once, and it tries again now.
+- `systemctl suspend` with the units below: Wi-Fi was back after 21 to 23 seconds, and the
+  sensors gave readings again soon after it. The sound, the audio DSP and the storage worked.
 
 **Nobody has tested** the closed cover, the power button and the cover as the way to wake
 it, a sleep of hours, or how much battery a sleep takes. Try it once with nothing open that
@@ -73,14 +72,20 @@ To never sleep, set `hardware.gts9uwifi.sleep.enable = false`.
 
 ## The sensors
 
-`tabs9u-hexagonrpcd` always waits in a call to the audio DSP, and a sleep would break that
-call. So it stops before a sleep, and `tabs9u-sensors-wake` starts it again after it. The
-DSP keeps running.
+`tabs9u-hexagonrpcd` gives the audio DSP the configuration of the sensors, and then always
+waits in a call to the DSP. A sleep would break that call, so the program ends before the
+first sleep and does not start again until the tablet restarts. That is normal: the DSP keeps
+running and keeps the configuration. On the tablet the accelerometer, gyroscope, compass and
+light sensor all gave readings without the program.
 
-A start that fails can take the DSP down, and the sound with it. So after one failure the
-sensors stay away until the next restart of the tablet. If the start hangs the whole tablet,
-no later sleep tries it again. Then the sensors work from each start of the tablet to its
-first sleep. To try again: `rm /var/lib/tabs9u/sensors-wake-started`.
+It must not start again after each sleep. Each run keeps one of the DSP's five sessions for
+ever, and the fifth sleep in a row then found none.
+
+After a sleep `tabs9u-sensors-wake` waits for a reading and starts `iio-sensor-proxy` for the
+desktop again. When that fails once, the sensors stay away until the next restart of the
+tablet. If it hangs the whole tablet, no later sleep tries it again, and the sensors work from
+each start of the tablet to its first sleep. To try again:
+`rm /var/lib/tabs9u/sensors-wake-started`.
 
 ## Why not with 7.2.9
 

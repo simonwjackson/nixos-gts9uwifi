@@ -31,8 +31,9 @@ with a bright room yet.
 ## Limits
 
 - These units never restart the DSP, because it is shared with the sound.
-  `tabs9u-hexagonrpcd` runs once per start, and again after each
-  [sleep](sleep.md#the-sensors).
+  `tabs9u-hexagonrpcd` runs once per start, and ends at the first
+  [sleep](sleep.md#the-sensors). Do not start it again by hand: each run keeps one of the
+  DSP's five sessions until the tablet restarts.
 - When step 3 hangs the tablet, the next start has sound but no sensors
   ([recovery](recovery.md#a-step-that-hangs)).
 - The DSP takes the registry only when it is complete and belongs to the configuration.
