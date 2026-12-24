@@ -105,6 +105,25 @@ in
         };
       }
 
+      (lib.mkIf (cfg.kernel.source == "perpetua") {
+        # Nothing here uses the secure world or the fingerprint reader, so their drivers
+        # load only by name.
+        boot.blacklistedKernelModules = [
+          "qcomtee"
+          "egis_el721"
+          "snvm"
+          "spcom"
+          "spss_utils"
+          "qcom_spss"
+          "qcom_glink_spss"
+          "qcom_sp_hlos_heap"
+          "qcom_spss_irq"
+        ];
+        # /dev/watchdog is the hypervisor's (../pkgs/kernel/perpetua/patches/0012).
+        # systemd would start it at each restart, and it has not reset a tablet yet.
+        systemd.settings.Manager.RebootWatchdogSec = lib.mkDefault "off";
+      })
+
       (lib.mkIf cfg.boot.fileSystems {
         fileSystems."/" = {
           device = "/dev/disk/by-label/TABS9U_ROOT";

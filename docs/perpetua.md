@@ -12,8 +12,8 @@ kernel. It has no entry for this tablet, so this flake adds one.
 
 > [!NOTE]
 > linux-perpetua runs on one SM-X910 since 2026-12-23. It started at the first try, from
-> a running 7.2.9 system. A **cold start is not tested**, and the panel needs special
-> care there ([recovery](recovery.md#the-screen)). Install the port's kernel first, and
+> a running 7.2.9 system. A **cold start after a power-off is not tested**, and the panel
+> needs special care there ([recovery](recovery.md#the-screen)). Install the port's kernel first, and
 > change to this one when everything else works.
 
 ## How it boots
@@ -69,8 +69,11 @@ hardware.gts9uwifi.installer.previousSystem =
 - `tabs9u-panel` looks at the panel first. Perpetua restarts the display hardware
   itself, so the panel may answer already, and then there is no suspend cycle.
 - There is no kernel lockdown, and modules have no signature.
-- The fingerprint reader, the cameras, the NPU, Gunyah and the sensors have no driver
-  here, or no service.
+- The [cameras](cameras.md) and the [motion and light sensors](sensors.md) work, which
+  they do not with the port's kernel here.
+- The memory buses can slow down ([below](#the-audio-dsp-and-the-bus-votes)).
+- The fingerprint reader has its drivers, but no service. The NPU and Gunyah have
+  neither.
 
 ## When it does not start
 
@@ -102,11 +105,11 @@ other.
 
 ## The audio DSP and the bus votes
 
-This is about both kernels. On 7.2.9 the start of the audio DSP reset the whole tablet,
+On 7.2.9 the start of the audio DSP reset the whole tablet,
 until `modules/audio.nix` kept three drivers out.
 
-The device tree gives the DSP no bus path of its own, so it lives on the votes that the
-buses have since the boot. Linux drops these (`sync_state`) as soon as every user of
+The port's device tree gives the DSP no bus path of its own, so it lives on the votes that
+the buses have since the boot. Linux drops these (`sync_state`) as soon as every user of
 every bus has a driver. Then the way from the DSP to the memory is at 0, and its first
 access resets the tablet. Linux counts all bus providers together and drops nothing
 before the last one is complete, so one user without a driver holds them all:
@@ -117,8 +120,40 @@ before the last one is complete, so one user without a driver holds them all:
 | `qcrypto` | two buses | nothing: the device is off in the tree |
 | `videocc_sm8550` | power domains and the main clock controller | the same |
 
-The cost: the buses stay at full bandwidth, and the video decoder has no clock. Do not
-load these drivers by hand on a running tablet with sound.
+The cost: the buses stay at full bandwidth. Do not load these drivers by hand on a tablet
+that runs 7.2.9 with sound.
+
+**With linux-perpetua the DSP has its own path**, so `icc_bwmon` loads and the buses can
+slow down. The driver of the DSP votes before it does anything else, and takes the vote
+back when the DSP votes for itself. On the tablet the DSP and the sound run with it, and
+the votes for the memory fall to about 30 % of the old peak.
+`hardware.gts9uwifi.audio.keepBusVotes = true` goes back to the full bandwidth.
+
+The path ends before the bus `lpass_ag_noc`. The port turns that bus off, so a path to the
+memory would never be complete, and the DSP would never start. The part that is here
+holds `LP0`, the only vote on the side of the DSP.
+
+`videocc_sm8550` stays out with both kernels. The reset was measured with all three
+drivers together, and this one also holds the power domains. It would not give you a
+video decoder: that one is off in the device tree ([graphics](graphics.md#video)).
+
+## The touchscreen
+
+With the first Perpetua kernels the touchscreen sometimes missed readings for a moment
+(`geni_i2c ... timeout`). `patches/0011` should correct that. Perpetua gives the GO
+element of an I2C read an event of its own. When that event does not come, the next
+write waits for one second. The patch takes the event away, as in mainline Linux, and
+drops the element when the read ends.
+
+**Not confirmed yet.** A test without a finger, 44,000 rounds of the same traffic, had no
+timeout on the kernel without the patch either. So only days of use can tell.
+
+## The watchdog
+
+Samsung's hypervisor has a watchdog, and `patches/0012` lets Linux find it
+(`gunyah_wdt`). Nothing starts it here, and `RebootWatchdogSec` is off. In one test it did
+not restart an idle tablet. The likely reason: the hypervisor starts its clock again each
+time that all processors sleep.
 
 ## The port's patches
 
@@ -136,6 +171,12 @@ Perpetua's code around it differs.
 | tcpm-adopt-retained-source-ufp-role, tcpm-use-retained-sink-data-role | carried | The SM5714 driver uses both |
 | msm-dp-allow-unresolved-usbc-bridge, msm-dp-associate-bridge-of-node, msm-dp-defer-oob-hpd-until-resume, drm-bridge-oob-ignore-unchanged-status | carried | DisplayPort through the SM5714 |
 | set-mi2s-codec-dai-format | carried | Perpetua configures one codec of a link; this board has four |
+| hi847-libcamera-compliance | carried | Rear ultra-wide camera |
+| hi847-add-devicetree-power | own copy 0007 | Same change. The port's file has wrong line counts |
+| fastrpc-publish-after-session-init | own copy 0008 | Same change. Without it the sensor daemon can open the DSP too early |
+| ipcc-reserve-gts9u-runtime-channels | carried | The driver of the secure processor adds its node at run time |
+| support-goodix-samsung-fod, synthesize-goodix-fod-press, cleanup-goodix-fod-on-suspend, retain-goodix-fod-contact-until-release | own copy 0009 | Fingerprint. Merged with Perpetua's double tap |
+| qcomtee-use-tzmem-pool, qcomtee-bridge-large-objects, qcomtee-add-spss-shared-heap | own copy 0010 | Fingerprint. Same change |
 | support-samsung-goodix-16-byte-events, suppress-goodix-touch-while-spen-hovering | own copy 0001 | Merged with Perpetua's double tap |
 | expose-separate-gpu-kms-resources | own copy 0002 | Same change |
 | unpark-pcie0-pipe-mux | own copy 0003 | Same change |
@@ -148,20 +189,18 @@ Perpetua's code around it differs.
 | msm-adreno-bound-fault-coredump-wait | not needed | Perpetua has the same limit of 1 second |
 | msm-dpu-reassign-resources-with-encoder | not needed | Perpetua keeps the resources of a colour change |
 | arm-topology-use-boost-frequency-reference | not needed | Perpetua uses `max_table_freq` |
-| ipcc-reserve-gts9u-runtime-channels, qcom-early-glink-prepare, qcom-glink-early-tx-intent, qcom-pas-opt-out-auto-boot, qcom-pas-handover-grace | not needed | For DSP nodes that the port creates at run time |
+| qcom-early-glink-prepare, qcom-glink-early-tx-intent, qcom-pas-opt-out-auto-boot, qcom-pas-handover-grace | not needed | For DSP nodes that the port creates at run time |
 | cpufreq-recompute-software-boost-limit | left out | Matters only after CPU boost is turned off again |
 | arm64-report-soc-marketing-name | left out | Text in /proc/cpuinfo |
 | ignore-console-null | left out | The port does not apply it. The handoff drops `console=null` |
-| fastrpc-publish-after-session-init | left out | Sensors; NixOS has no sensor service for them yet |
 | fastrpc-publish-first-session, fastrpc-prepared-cdsp-module, …-7.2.8 | left out | NPU |
 | gunyah-* (7 files) | left out | Virtual machines |
-| hi847-add-devicetree-power, hi847-libcamera-compliance | left out | Cameras |
-| support-goodix-samsung-fod, synthesize-goodix-fod-press, cleanup-goodix-fod-on-suspend, retain-goodix-fod-contact-until-release | left out | Fingerprint |
 | upgrade-partial-goodix-samsung-events | left out | The port's other form of 16-byte-events |
-| qcomtee-* (7 files) | left out | Fingerprint |
+| qcomtee-* (4 other files) | not needed | Diagnostics. The port does not build them in either |
 
 The port's overlays (3.36 GHz CPU, 719 MHz GPU, DisplayPort sound, the UFS crypto
-clock) are nodes of the built-in tree.
+clock) are nodes of the built-in tree. `patches/0006`, `0011` and `0012` are not from the
+port.
 
 ## Drivers
 
@@ -174,7 +213,11 @@ One driver per device. Perpetua's driver was the first choice.
 | PS5169 | port, as `ps5169-gts9u` | Perpetua's driver needs a supply and an enable line that this board does not have, and has Motorola's tuning |
 | Pen W90xx | port | Perpetua's `wacom_w9021` reads another report |
 | Keyboard cover | port | Perpetua's `samsung-pogo-kbd` speaks the older protocol of the Tab S7 FE |
-| Touch GT9916 | Perpetua, with patch 0001 | |
+| Touch GT9916 | Perpetua, with the patches 0001 and 0009 | |
+| Rear ultra-wide camera HI847 | Perpetua, with the port's patches | |
+| Other three cameras HI1337, focus motor DW9808 | port | Perpetua has none |
+| Camera controller (CAMSS), camera bus (CCI) | Perpetua | |
+| Fingerprint reader EL721, its secure element and secure processor | port | Perpetua has none. Nothing here loads them |
 | Wi-Fi, Bluetooth, power sequencer | Perpetua | |
 | UFS, PCIe, USB, GPU, display, audio | Perpetua, with the patches above | |
 

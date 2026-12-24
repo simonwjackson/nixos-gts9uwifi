@@ -36,27 +36,50 @@ in
         that. When the start hangs the tablet, the next boot leaves it out.
       '';
     };
+    keepBusVotes = lib.mkOption {
+      type = lib.types.bool;
+      default = !onPerpetua;
+      defaultText = lib.literalMD "`true` with the port's kernel";
+      description = ''
+        Leave the driver `icc_bwmon` out, so that the memory buses stay at the full
+        bandwidth of the boot. The audio DSP needs that with the port's kernel. With
+        linux-perpetua it has its own bus path, and the buses can slow down
+        (docs/perpetua.md).
+      '';
+    };
   };
 
   config = lib.mkMerge [
     # Also without sound: this driver would start the DSP during the panel cycle.
     (lib.mkIf (cfg.enable && onPerpetua) { boot.blacklistedKernelModules = [ "qcom_q6v5_pas" ]; })
     (lib.mkIf (cfg.enable && cfg.audio.enable) {
-      # The DSP needs the bus votes of the bootloader: the device tree gives it no
-      # interconnect path of its own. With these three bound, sync_state drops the
-      # LPASS path to memory to 0, and the start of the DSP resets the whole tablet
-      # (measured on an SM-X910 with 7.2.9, 2026-12-23). The Ubuntu port does not
-      # have them. Perpetua has no qcrypto; ../docs/perpetua.md has the details.
-      # Cost: the buses stay at full bandwidth, and no video decoder clock.
+      assertions = [
+        {
+          assertion = cfg.audio.keepBusVotes || onPerpetua;
+          message = ''
+            hardware.gts9uwifi: audio.keepBusVotes = false resets the tablet when the
+            audio DSP starts with the port's kernel. Only linux-perpetua can do without.
+          '';
+        }
+      ];
+      # With the port's kernel the DSP needs the bus votes of the bootloader: the device
+      # tree gives it no interconnect path of its own. With these three bound,
+      # sync_state drops the LPASS path to memory to 0, and the start of the DSP resets
+      # the whole tablet (measured on an SM-X910 with 7.2.9, 2026-12-23). The Ubuntu
+      # port does not have them. Cost: the buses stay at full bandwidth.
+      #
+      # On Perpetua the DSP has a path, and icc_bwmon loads. videocc_sm8550 stays out:
+      # it also holds the power domains, nobody has tried it, and the video decoder that
+      # it feeds is off in the device tree (../docs/perpetua.md).
       #
       # Without sound the votes may go. Then nothing starts the DSP: on 7.2.9 the
       # driver tries once, before the root is mounted, and finds no firmware, and
       # on Perpetua it does not load. Do not start it by hand in such a system.
       boot.blacklistedKernelModules = [
         "qcrypto"
-        "icc_bwmon"
         "videocc_sm8550"
-      ];
+      ]
+      ++ lib.optional cfg.audio.keepBusVotes "icc_bwmon";
       # A timer, so that no boot target waits for it.
       systemd.timers.tabs9u-adsp = {
         wantedBy = [ "timers.target" ];
