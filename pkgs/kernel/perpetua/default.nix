@@ -1,8 +1,9 @@
 # linux-perpetua 7.3.7 for the SM-X910: Perpetua's tree with this directory's
 # files on top (../../../docs/perpetua.md). Runs on x86_64 like ../default.nix.
 #
-# KBUILD_BUILD_HOST below is only a text in /proc/version. It stays until the
-# next real change, so that this file still gives the kernel that was tested.
+# KBUILD_BUILD_HOST below is only a text in /proc/version. It and some comments
+# in the files here stay as they are, so that this file gives the kernel that runs
+# on a tablet, bit for bit the same derivation (../../../docs/tracking.md).
 { pkgs, sources }:
 let
   inherit (pkgs) lib;
@@ -24,6 +25,7 @@ let
       ./device
       ./kernel.config
       ./sm8550-samsung-gts9uwifi.dts
+      ./sm8550-samsung-gts9uwifi-slow-ufs.dts
     ];
   };
   # What NixOS modules read about the configuration, without a kernel build during
@@ -60,9 +62,12 @@ in
   (
     finalAttrs: old: {
       pname = "linux-perpetua-gts9uwifi";
+      # slowUfs: the same kernel with the tree of the boot set perpetua-slow-ufs.
+      # Its modules are those of out.
       outputs = [
         "out"
         "dev"
+        "slowUfs"
       ];
       phases = [ "buildPhase" ];
       nativeBuildInputs = with pkgs; [
@@ -144,32 +149,67 @@ in
         cp "$obj/arch/arm64/boot/dts/${dtbName}.dtb" "$out/dtbs/qcom/"
         cp "$obj/.config" "$out/config"
         cp "$obj/System.map" "$out/"
+
+        # Only the tree in the kernel changes, so this links again and compiles little.
+        linux/scripts/config --file "$obj/.config" --set-str BUILTIN_DTB_NAME ${dtbName}-slow-ufs
+        kmake Image.gz
+        diff "$out/config" "$obj/.config" > config-diff || true
+        test "$(grep -c '^[<>]' config-diff)" = 2
+        mkdir -p "$slowUfs"
+        cp "$obj/arch/arm64/boot/Image.gz" "$slowUfs/"
+        cp "$obj/.config" "$slowUfs/config"
+        cp "$obj/arch/arm64/boot/dts/${dtbName}-slow-ufs.dtb" "$slowUfs/tree.dtb"
       '';
-      passthru = old.passthru or { } // {
-        inherit configfile;
-        # Shell code that compares the two trees and runs the kernel's handoff on
-        # this host. $1 = the DTB that ABL gets in vendor_boot.
-        checkTree = pkgs.writeShellScript "tabs9u-check-tree" ''
-          set -euo pipefail
-          export PATH=${
-            lib.makeBinPath (
-              with pkgs;
-              [
-                bash
-                coreutils
-                dtc
-                gnugrep
-                gnused
-                python3
-                stdenv.cc
-              ]
-            )
+      passthru =
+        old.passthru or { }
+        // (
+          let
+            tree = "${finalAttrs.finalPackage}/dtbs/${dtbName}.dtb";
+            # Shell code that compares TREE with BASE and runs the kernel's handoff on
+            # this host. $1 = the DTB that ABL gets in vendor_boot.
+            check =
+              {
+                base,
+                tree,
+                differences,
+              }:
+              pkgs.writeShellScript "tabs9u-check-tree" ''
+                set -euo pipefail
+                export PATH=${
+                  lib.makeBinPath (
+                    with pkgs;
+                    [
+                      bash
+                      coreutils
+                      dtc
+                      gnugrep
+                      gnused
+                      python3
+                      stdenv.cc
+                    ]
+                  )
+                }
+                if grep -Fxv -f ${finalAttrs.finalPackage}/config ${configfile}; then echo "the kernel has another value"; exit 1; fi
+                python3 ${./compare-dtb.py} "${base}" "${tree}" ${differences} | tail -1
+                HANDOFF=${src}/devices/handoff/test HOSTCC=cc bash ${./check-handoff.sh} "${tree}" "$1"
+              '';
+          in
+          {
+            inherit configfile;
+            checkTree = check {
+              base = "$1";
+              inherit tree;
+              differences = ./differences.txt;
+            };
+            checkSlowUfsTree = check {
+              base = tree;
+              tree = "${finalAttrs.finalPackage.slowUfs}/tree.dtb";
+              differences = builtins.toFile "slow-ufs-differences.txt" ''
+                /soc@0/ufshc@1d84000:clock* | Without the clock of the crypto engine.
+                /soc@0/ufshc@1d84000/opp-table/opp-*:opp-hz | Without its rates.
+              '';
+            };
           }
-          if grep -Fxv -f ${finalAttrs.finalPackage}/config ${configfile}; then echo "the kernel has another value"; exit 1; fi
-          tree=${finalAttrs.finalPackage}/dtbs/${dtbName}.dtb
-          python3 ${./compare-dtb.py} "$1" "$tree" ${./differences.txt} | tail -1
-          HANDOFF=${src}/devices/handoff/test HOSTCC=cc bash ${./check-handoff.sh} "$tree" "$1"
-        '';
-      };
+        );
     }
   )

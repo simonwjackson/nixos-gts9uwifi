@@ -48,16 +48,21 @@ in
   };
   perpetua = rec {
     kernel = kernels.perpetua;
-    makeImages =
-      words:
+    makeImages = packImages false;
+    # slowUfs: with the tree that leaves the UFS crypto engine at its slow clock.
+    packImages =
+      slowUfs: words:
       import ./boot-images {
         pkgs = buildPkgs;
-        inherit sources kernel;
+        inherit sources;
+        kernel = if slowUfs then kernel.slowUfs else kernel;
         inherit (pkgs.pkgsStatic) busybox;
         # Samsung's bootloader starts only with the port's device tree.
         ablKernel = kernels.port;
         extraCmdline = words;
-        extraCheck = "${kernel.checkTree} ${kernels.port}/dtbs/qcom/sm8550-samsung-gts9uwifi.dtb\n";
+        extraCheck = "${
+          if slowUfs then kernel.checkSlowUfsTree else kernel.checkTree
+        } ${kernels.port}/dtbs/qcom/sm8550-samsung-gts9uwifi.dtb\n";
       };
     # The word lets Perpetua replace that tree by its own (../docs/perpetua.md).
     images = makeImages " tabs9u.handoff";
@@ -74,6 +79,8 @@ in
         perpetua-loud = makeImages " tabs9u.handoff loglevel=8 ignore_loglevel initcall_debug";
         # No suspend cycle at boot: the panel can stay dark, the rest must work.
         perpetua-no-cycle = makeImages " tabs9u.handoff systemd.mask=tabs9u-panel.service";
+        # Storage at 300 MB/s or less, to tell a fault of the faster clock from another.
+        perpetua-slow-ufs = packImages true " tabs9u.handoff";
       };
     };
   };

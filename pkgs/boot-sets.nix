@@ -3,8 +3,8 @@
 # nix run .#restore -- RESULT/boot-sets/NAME (../docs/recovery.md).
 #
 # All sets of one kernel start the same system, the one of the root filesystem.
-# Only the kernel command line in vendor_boot differs. Each set answers one
-# question after a start that failed.
+# Each set differs from the main one in vendor_boot (the kernel command line) or
+# in boot, and answers one question after a start that failed.
 {
   pkgs,
   name,
@@ -28,12 +28,12 @@ pkgs.runCommand name { } (
       set=$out/boot-sets/${name}
       mkdir $set
       # Two packs of the same ramdisk differ in its file times, so take one.
-      cp ${sets.${main}}/{boot,init_boot,dtbo}.img ${images}/vendor_boot.img $set/
+      cp ${sets.${main}}/{init_boot,dtbo}.img ${images}/{boot,vendor_boot}.img $set/
       cp ${../device/boot-set.sh} $set/boot-set.sh
       cp ${../device/restore.sh} $set/restore.sh
       (cd $set; sha256sum boot.img init_boot.img vendor_boot.img dtbo.img boot-set.sh restore.sh > SHA256SUMS)
       echo ${release} > $set.release
-      cmp ${images}/boot.img ${sets.${main}}/boot.img
+      cmp $set/boot.img ${sets.${main}}/boot.img || cmp $set/vendor_boot.img ${sets.${main}}/vendor_boot.img
     '') sets
   )
   + ''
