@@ -44,6 +44,12 @@ for the GPU and Wi-Fi, and those would win. So the module turns
 `linux-firmware` in `hardware.firmware`. For a USB network adapter, for example, make
 a package with only its files.
 
+## The files of the sensors
+
+They are not in this directory. `tabs9u-sensor-files` reads them from the Android
+partitions of the tablet itself, at each start ([sensors](sensors.md)). They hold the
+calibration of that tablet, so do not publish them either.
+
 ## Drivers that ask too early
 
 The drivers for Bluetooth and the audio DSP are built into the kernel. They ask for

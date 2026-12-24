@@ -31,6 +31,7 @@ in
     (import ./bluetooth.nix sources)
     (import ./audio.nix sources)
     (import ./graphics.nix sources)
+    (import ./sensors.nix sources)
     ./suspend.nix
     ./installer.nix
   ];

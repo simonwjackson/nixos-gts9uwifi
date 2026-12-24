@@ -7,6 +7,7 @@
     usbGadget.enable = false;
     bluetooth.enable = false;
     audio.enable = false;
+    sensors.enable = false;
     trialGuard.enable = false;
     graphics.newMesa = false;
     suspend.enable = true;

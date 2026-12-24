@@ -1,5 +1,6 @@
 # The guard for steps that can hang or reset the tablet: the suspend cycle of the
-# panel, the start of the audio DSP and, on Perpetua, of Wi-Fi.
+# panel, the start of the audio DSP and, on Perpetua, of Wi-Fi, the cameras and the
+# sensors.
 #
 # guarded NAME COMMAND...: the file NAME-started is on the disk before COMMAND
 # starts and goes when it returns, so after a hang the next boot does without it
