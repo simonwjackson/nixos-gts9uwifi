@@ -118,6 +118,7 @@
           installer-build
           hook
           bundle
+          param-boot
           scripts
           tools
           ;

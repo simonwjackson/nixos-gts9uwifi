@@ -21,6 +21,6 @@ jobs:
         run: nix flake check --no-build --show-trace
       - name: Run the light checks
         run: |
-          for check in scripts bundle installer-build tools ssh-login example-evaluates hook installer; do
+          for check in scripts param-boot bundle installer-build tools ssh-login example-evaluates hook installer; do
             echo ".#checks.x86_64-linux.$check"
           done | xargs nix build --no-link --print-build-logs

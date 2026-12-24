@@ -34,10 +34,54 @@ reason why it stopped.
 ## A step that hangs
 
 The panel cycle, the start of the audio DSP and, with linux-perpetua, the start of
-Wi-Fi can hang the tablet. Before each one the system writes a file
+Wi-Fi, the cameras and the sensors can hang the tablet. Before each one the system
+writes a file
 `/var/lib/tabs9u/NAME-started` and removes it when the step comes back. If the file is
 still there at the next start, that step is left out and the rest of the system
 starts. To try it again, remove the file and restart.
+
+## A trial start
+
+A new kernel or system can start and then hang. Then somebody must hold the keys. The
+trial guard makes the next restart end in TWRP instead, where `adb` answers over the
+cable. Before you restart into a system that has never run:
+
+```sh
+touch /var/lib/tabs9u/trial
+reboot
+```
+
+Early in that start the system asks Samsung's bootloader for the recovery. Five minutes
+later it takes that back, when SSH runs and the root can be written, and removes the
+file. So a crash, a reset or a restart by hand in the first five minutes ends in TWRP.
+There you go back to the old system ([below](#go-back-to-an-older-system)).
+
+It does not help when the kernel dies before the first services, or when the tablet
+hangs and nothing restarts it. Then you need the keys.
+
+The guard uses byte 0 of the partition `param`: `02` starts TWRP at each start, also
+after a power-off, until the byte is `00` again. On one tablet this worked many times
+without hands. `tabs9u-param-boot` does it by hand and writes nothing but that byte:
+
+```sh
+tabs9u-param-boot recovery && reboot   # TWRP
+tabs9u-param-boot normal               # and back
+tabs9u-param-boot show
+```
+
+From TWRP, write the byte back before you restart into NixOS:
+
+```sh
+dd if=/dev/zero of=/dev/block/by-name/param bs=1 count=1 conv=notrunc && sync
+```
+
+TWRP has a second flag of its own, `boot-recovery` in the partition `misc`, and clears it
+some time after it has started. If you restart before that, the tablet comes back to
+TWRP. Wait until this prints 0:
+
+```sh
+dd if=/dev/block/by-name/misc bs=32 count=1 2>/dev/null | tr -d '\0' | wc -c
+```
 
 ## Logs
 

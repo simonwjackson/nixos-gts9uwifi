@@ -22,6 +22,7 @@ in
   imports = [
     ./boot.nix
     ./guard.nix
+    ./trial.nix
     (import ./panel.nix sources)
     ./usb-gadget.nix
     ./ssh.nix

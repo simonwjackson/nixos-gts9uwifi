@@ -213,6 +213,11 @@ in
     HOOK = ../device/switch-hook.sh;
     NIXOS_BIN = "${nixosBin}/bin";
   };
+  # The one byte that asks the bootloader for the recovery.
+  param-boot = pkgs.runCommand "check-param-boot" { PARAM_BOOT = ../device/param-boot.sh; } ''
+    timeout 60 bash ${./param-boot.sh}
+    touch $out
+  '';
   bundle =
     pkgs.runCommand "check-bundle"
       {

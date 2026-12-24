@@ -7,6 +7,7 @@
     usbGadget.enable = false;
     bluetooth.enable = false;
     audio.enable = false;
+    trialGuard.enable = false;
     suspend.enable = true;
   };
   fileSystems."/" = {
