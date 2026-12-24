@@ -12,6 +12,8 @@ inputs: {
   linux = inputs.gts9uwifi-linux;
   # linux-perpetua with the fixes that wait upstream (../docs/perpetua.md).
   perpetua = inputs.gts9uwifi-perpetua;
+  # Another nixpkgs, only for its recipe of Mesa (./mesa.nix).
+  mesaNixpkgs = inputs.gts9uwifi-mesa-nixpkgs;
   # The tools that write Android boot images.
   mkbootimg = inputs.gts9uwifi-mkbootimg;
   avb = inputs.gts9uwifi-avb;

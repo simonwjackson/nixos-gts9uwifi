@@ -27,6 +27,12 @@
       url = "github:recompithecus/perpetuum/integration/2026-12-19-86aaf6d01cf0";
       flake = false;
     };
+    # Only for the recipe of Mesa 26.3.2 (pkgs/mesa.nix). A system that takes Mesa
+    # from its own nixpkgs never fetches it.
+    gts9uwifi-mesa-nixpkgs = {
+      url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
+      flake = false;
+    };
     # The tools that write Android boot images and their AVB footers.
     gts9uwifi-mkbootimg = {
       url = "github:LineageOS/android_system_tools_mkbootimg/lineage-22.2";

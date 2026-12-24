@@ -30,6 +30,7 @@ in
     ./network.nix
     (import ./bluetooth.nix sources)
     (import ./audio.nix sources)
+    (import ./graphics.nix sources)
     ./suspend.nix
     ./installer.nix
   ];

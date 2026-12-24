@@ -8,6 +8,7 @@
     bluetooth.enable = false;
     audio.enable = false;
     trialGuard.enable = false;
+    graphics.newMesa = false;
     suspend.enable = true;
   };
   fileSystems."/" = {
