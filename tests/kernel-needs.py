@@ -1,4 +1,6 @@
-"""Usage: kernel-needs-check.py MODULES_DIR "MODULE ..." [FIREWALL_SCRIPT ...]"""
+"""Usage: kernel-needs.py MODULES_DIR "PACKAGE ..." "MODULE ..." [FIREWALL_SCRIPT ...]
+
+A PACKAGE has modules that are not of the kernel (boot.extraModulePackages)."""
 
 import re
 import sys
@@ -8,9 +10,9 @@ VERDICTS = {"ACCEPT", "DROP", "RETURN", "QUEUE"}
 FAMILIES = {"iptables": ["ipt"], "ip6tables": ["ip6t"], "ip46tables": ["ipt", "ip6t"]}
 
 
-def known(directory):
+def known(directory, packages):
     """Names that modprobe finds: modules, built-in code and their aliases."""
-    names = set()
+    names = {module.name.split(".ko")[0] for package in packages for module in Path(package).rglob("*.ko*")}
     for listing in ("modules.order", "modules.builtin"):
         for line in Path(directory, listing).read_text().split():
             names.add(Path(line).name.split(".ko")[0])
@@ -40,8 +42,8 @@ def firewall_needs(text):
 
 
 def main():
-    directory, modules, *scripts = sys.argv[1:]
-    names = known(directory)
+    directory, packages, modules, *scripts = sys.argv[1:]
+    names = known(directory, packages.split())
     needs = {module: "modules-load.d" for module in modules.split()}
     for script in scripts:
         found = dict(firewall_needs(Path(script).read_text()))

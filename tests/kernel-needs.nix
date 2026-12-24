@@ -16,6 +16,7 @@ let
 in
 pkgs.runCommand "${name}-kernel-needs" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   python3 ${./kernel-needs.py} ${system.boot.kernelPackages.kernel}/lib/modules/${system.boot.kernelPackages.kernel.modDirVersion} \
+    ${lib.escapeShellArg (toString system.boot.extraModulePackages)} \
     ${lib.escapeShellArg (lib.concatStringsSep " " system.boot.kernelModules)} ${toString firewall}
   touch $out
 ''

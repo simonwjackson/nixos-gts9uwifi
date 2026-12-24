@@ -218,6 +218,12 @@ in
     timeout 60 bash ${./param-boot.sh}
     touch $out
   '';
+  # braun's own tests, with the sensors and the calibration of this tablet.
+  braun =
+    (import ../pkgs/cameras/braun.nix {
+      pkgs = import pkgs.path { system = "aarch64-linux"; };
+      inherit (sources) phonewave;
+    }).tests.x86_64;
   bundle =
     pkgs.runCommand "check-bundle"
       {

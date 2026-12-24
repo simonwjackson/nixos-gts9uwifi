@@ -33,6 +33,12 @@
       url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
       flake = false;
     };
+    # braun, a camera service, at the commit that nixos-nx809j also uses. Reixo0's
+    # fork has the bridge to webcams (docs/cameras.md).
+    gts9uwifi-phonewave = {
+      url = "github:Reixo0/phonewave/2d774032405b97f9294e21b15882702bd32362cc";
+      flake = false;
+    };
     # The tools that write Android boot images and their AVB footers.
     gts9uwifi-mkbootimg = {
       url = "github:LineageOS/android_system_tools_mkbootimg/lineage-22.2";
@@ -125,6 +131,7 @@
           hook
           bundle
           param-boot
+          braun
           scripts
           tools
           ;

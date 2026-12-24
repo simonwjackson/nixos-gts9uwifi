@@ -32,6 +32,7 @@ in
     (import ./audio.nix sources)
     (import ./graphics.nix sources)
     (import ./sensors.nix sources)
+    (import ./cameras.nix sources)
     ./suspend.nix
     ./installer.nix
   ];

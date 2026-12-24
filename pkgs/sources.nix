@@ -14,6 +14,8 @@ inputs: {
   perpetua = inputs.gts9uwifi-perpetua;
   # Another nixpkgs, only for its recipe of Mesa (./mesa.nix).
   mesaNixpkgs = inputs.gts9uwifi-mesa-nixpkgs;
+  # Phonewave with braun, the camera service (./cameras).
+  phonewave = inputs.gts9uwifi-phonewave;
   # The tools that write Android boot images.
   mkbootimg = inputs.gts9uwifi-mkbootimg;
   avb = inputs.gts9uwifi-avb;
